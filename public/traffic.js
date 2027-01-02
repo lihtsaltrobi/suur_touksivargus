@@ -7,6 +7,7 @@ import {into} from './small-lists.js'
 import {taken,seen} from './cycle-ways-rules.js'
 import {parkSeen,narrowed,HALF} from './half-parking-rules.js'
 import {OnKey} from './on-key.js'
+import {centred} from './road-section-rules.js' // B2448
 import {harbourNear,harbourWay} from './ferry-harbour-data.js'
 
 // Whether a tile lies outside the towns, by the id of one of its cars.
@@ -240,6 +241,7 @@ export function onWay({line,closed,free=0},speed){
 }
 // Where the dashed lines between lanes go, in metres from the centre line.
 export function laneMarks(way){
+  if(!centred(way))return [] // B2448: a narrow road outside the towns has only its edges painted
   const n=lanesOf(way),w=way.width,[r,l]=taken(w,way.cycle)
   // Metres to the left, as point() in road-art.js takes them.
   if(way.oneway)return Array.from({length:n-1},(_,i)=>(i+1-n/2)*Math.min(3.4,(w-r-l)/n)+(r-l)/2)

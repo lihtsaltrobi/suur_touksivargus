@@ -28,7 +28,7 @@ test('B1354 jitter reuses the same preview. A reversal cancels it and a turn pic
   assert.ok(calls.every(c=>c.signal.aborted))
   assert.equal(p.take(2,0),undefined)
   p.follow(101,130,1000)
-  assert.deepEqual(calls.map(c=>c.path),['/tile/2/0?v=9','/terrain/2/0?v=2','/tile/0/2?v=9','/terrain/0/2?v=2'])
+  assert.deepEqual(calls.map(c=>c.path),['/tile/2/0?v=10','/terrain/2/0?v=2','/tile/0/2?v=10','/terrain/0/2?v=2'])
   assert.ok(p.take(0,2))
   assert.equal(p.take(0,2),undefined)
 })

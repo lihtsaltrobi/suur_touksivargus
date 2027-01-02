@@ -53,6 +53,7 @@ import {curves} from './curves.mjs' // B2425
 import {curve} from '../public/curve-rules.js'
 import {thin} from '../public/lane-path.js'
 import {spare,stretch} from './spare-road.mjs' // B2448
+import {sections,apply as lay} from './road-sections.mjs' // B2448
 import {settle,highwaysOf,kindsOf} from './settled.mjs' // B2264
 import {greenTiles} from './green-bridges.mjs' // B2284
 import {guessHouses} from './house-guess.mjs' // B2262
@@ -253,7 +254,10 @@ const railBed=railBeds(unpackRails(JSON.parse(gunzipSync(readFileSync(new URL('.
 export const bedsAt=(i,j)=>railBed.get(i+','+j)||[]
 // B2263: and of every main and secondary highway (tools/smooth-highways.mjs).
 const highwayFile=new URL('./highways.json.gz',import.meta.url)
-const highway=highwayTiles(existsSync(highwayFile)?unpackHighways(JSON.parse(gunzipSync(readFileSync(highwayFile)))):[])
+// B2448: as wide as the roads on them (tools/pack-road-sections.mjs).
+const widthFile=new URL('./highway-widths.json.gz',import.meta.url)
+const highway=highwayTiles(existsSync(highwayFile)?broad(unpackHighways(JSON.parse(gunzipSync(readFileSync(highwayFile)))),existsSync(widthFile)?JSON.parse(gunzipSync(readFileSync(widthFile))):[]):[])
+function broad(rows,widths){if(widths.length===rows.length)rows.forEach((r,k)=>{r.width=Math.max(r.width,widths[k]/10)});return rows}
 // All the measured lines of a tile, as it goes out.
 // B2425: those laid on the map's streets bend with them (curves.mjs).
 const linesAt=async(i,j)=>[...greenDecks.get(i+','+j)||[],...railBed.get(i+','+j)||[],...await gradedAt(i,j),...await roadCurves.bend([...smoothed.get(i+','+j)||[],...highway.get(i+','+j)||[]],i,j),...(await platformsAt(i,j)).yards]
@@ -559,8 +563,8 @@ function waysOf(i,j,mapped,bent=[],beside=[]){
   // B1039: the national roads fill an empty tile, and where the archives stop short (the edge of
   // the belt past Jüri on Tallinn–Tartu mnt) the stretches no mapped street runs along.
   const all=[...ways,...beside],free=passing(i,j).flatMap(w=>uncovered(w,all,x,z))
-  const from=ways.map(w=>w.line[0])
-  if(ways.length)light(cycle(direct(widen(ways)))) // B1447, B1736
+  const from=ways.map(w=>w.line[0]),whole=mapped?.length?sections(i,j,ways):null // B2448: as wide as the whole road is, asked before anything is changed
+  if(ways.length)lay(light(cycle(direct(widen(ways)))),whole) // B1447, B1736
   // B2425: bent once the map's own tables have found them where they are mapped; direct() may have turned one round.
   bent.forEach((c,k)=>{if(c)ways[k].line=ways[k].line[0]===from[k]?c.line.map(p=>p.slice()):c.line.map(p=>p.slice()).reverse()})
   return settle(layLimits(noisy([...ways,...free.map(w=>({...w,line:curve(w.line,{fixed:()=>true}).line.slice()}))])),highwayAt) // B1445, B977: the mapped limits and parking bans; B2264: town or country

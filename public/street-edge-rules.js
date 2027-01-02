@@ -15,6 +15,8 @@ import {look} from './road-surface.js'
 
 // B2263: 10 m along for a metre aside, as the road design norm has it at least; at 5 m a highway grew in a corner.
 export const FLARE={least:.4,slope:10,min:10,max:40}
+// B2448: a road outside the towns (way.sec) takes longer over it: KT 025 J13 3.5 asks 50 to 100 m, and a piece of road here is 100 m long.
+export const LONG={least:.2,slope:60,min:30,max:60}
 // ease: metres over which the kerb rises behind an island's point; cut: the square metres of asphalt that round a plain corner;
 // under: how far the kerb runs on under the asphalt beside it.
 export const ISLAND={round:.9,wide:2.5,kerb:.5,small:3,ring:140,end:14,ease:1.2,cut:.5,under:.12}
@@ -72,7 +74,7 @@ export function flares(ways,forks=[]){
       for(const n of [k-1,k+1])if(w.line[n]){const l=Math.hypot(w.line[n][0]-p[0],w.line[n][1]-p[1])||1;at.get(q).push({w,end,start:k===0,d:[(w.line[n][0]-p[0])/l,(w.line[n][1]-p[1])/l]})}
     })
   }
-  const dot=(a,b)=>a.d[0]*b.d[0]+a.d[1]*b.d[1],firm=w=>look(w).paved&&!w.bridge
+  const dot=(a,b)=>a.d[0]*b.d[0]+a.d[1]*b.d[1],firm=w=>look(w).paved&&!w.bridge,loose=w=>w.sec&&!look(w).paved&&!w.bridge
   for(const [q,arms] of at){
     if(arms.length<2||forked.has(q))continue
     const open=arms.filter(a=>a.end)
@@ -82,12 +84,13 @@ export function flares(ways,forks=[]){
       if(!best)break
       for(const a of best)open.splice(open.indexOf(a),1)
       const [slim,wide]=best[0].w.width<best[1].w.width?best:[best[1],best[0]],extra=(wide.w.width-slim.w.width)/2
-      if(extra<FLARE.least||!firm(slim.w)||!firm(wide.w))continue
+      const rule=slim.w.sec&&wide.w.sec?LONG:FLARE
+      if(extra<rule.least||!(firm(slim.w)&&firm(wide.w)||loose(slim.w)&&loose(wide.w)))continue
       const others=arms.filter(a=>a!==slim&&a!==wide),total=lengthOf(slim.w.line)
       if(others.some(a=>dot(a,slim)>.8))continue // branches side by side
       // + where an arm leaves to the left of the way's own direction (streets.js: side +1).
       const turn=slim.start?1:-1,sideOf=a=>Math.sign(slim.d[1]*a.d[0]-slim.d[0]*a.d[1])*turn,free=side=>others.every(a=>sideOf(a)!==side)
-      const len=Math.min(total/2,Math.max(FLARE.min,Math.min(FLARE.max,extra*FLARE.slope)))
+      const len=Math.min(total/2,Math.max(rule.min,Math.min(rule.max,extra*rule.slope)))
       const r=free(-1)?extra:0,l=free(1)?extra:0
       if(r||l)(slim.w.flare??=[]).push({start:slim.start,total,len,r,l})
     }

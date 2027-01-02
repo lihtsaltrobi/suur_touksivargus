@@ -44,7 +44,7 @@ export function farStreets(ways,{tiles=2,more=3,few=500}={}){
   async function reach(i,j,own){
     const x=i*300,z=j*300,have=new Set(own.map(sig)),out=[],had=own.filter(w=>w.width>=5)
     for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)if(u!==i||v!==j)for(const w of await read(u,v))
-      if(w.width>=5&&!have.has(sig(w))&&w.line.some(([a,b])=>Math.abs(a-x)<210&&Math.abs(b-z)<210)){have.add(sig(w));const left=w.bridge||w.passage?[w]:rest(w,had);had.push(...left);for(const w of left)out.push({line:w.line,width:w.width,oneway:w.oneway,lanes:w.lanes,turns:w.turns,bus:w.bus,cycle:w.cycle,...w.limits&&{limits:w.limits},...w.rural&&{rural:w.rural,surface:w.surface,road:w.road}})} // B977: limits; B2264: the country
+      if(w.width>=5&&!have.has(sig(w))&&w.line.some(([a,b])=>Math.abs(a-x)<210&&Math.abs(b-z)<210)){have.add(sig(w));const left=w.bridge||w.passage?[w]:rest(w,had);had.push(...left);for(const w of left)out.push({line:w.line,width:w.width,oneway:w.oneway,lanes:w.lanes,turns:w.turns,bus:w.bus,cycle:w.cycle,...w.limits&&{limits:w.limits},...w.rural&&{rural:w.rural,surface:w.surface,road:w.road},...w.sec&&{sec:w.sec,surface:w.surface,...w.sides&&{sides:w.sides}}})} // B977: limits; B2264: the country
     return out
   }
   const drawn=latest(400,async(i,j)=>{

@@ -24,7 +24,7 @@ for await(const [i,j] of tiles){
   sum.tiles++
   const ways=(await mapWays(i,j)).filter(w=>w.width>=5&&w.line.length>1&&!w.passage&&!w.off&&!w.under),nodes=new Map()
   for(const w of ways){
-    const a=key(w.line[0]),b=key(w.line.at(-1)),id=a<b?a+';'+b+';'+w.line.length:b+';'+a+';'+w.line.length,drawn=w.width+'|'+lanesOf(w)+'|'+(w.surface||''),had=seen.get(id)
+    const a=key(w.line[0]),b=key(w.line.at(-1)),id=a<b?a+';'+b+';'+w.line.length:b+';'+a+';'+w.line.length,drawn=w.width+'|'+lanesOf(w)+'|'+(w.surface||'asphalt'),had=seen.get(id)
     if(had===undefined){seen.set(id,drawn);sum.roads++;sum.km+=len(w.line)/1000}
     else if(had!==drawn&&had!==''){note('two tiles draw it differently, '+where(w),w.line[0],(w.name||'-')+' '+had+' / '+drawn);seen.set(id,'')}
     w.line.forEach((p,k)=>{
@@ -46,7 +46,7 @@ for await(const [i,j] of tiles){
       const by=others?'a junction':lanes?'lanes':'nothing'
       if(Math.abs(a.width-b.width)>=LEAST)note('width, '+place+', '+by+(a.name!==b.name?', another name':''),p,say)
       if(paved(a)&&paved(b)&&!lines(a)!==!lines(b))note('middle line, '+place+', '+by,p,say)
-      if((a.surface||'')!==(b.surface||''))note('surface, '+place+', '+by,p,say)
+      if((a.surface||'asphalt')!==(b.surface||'asphalt'))note('surface, '+place+', '+by,p,say)
     })
   }
   if(sum.tiles%20000===0)console.error(sum.tiles,'tiles')

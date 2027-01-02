@@ -13,6 +13,7 @@ import {now as season} from './season.js'
 import {late} from './build-steps.js'
 import {layYards} from './country-yard-job.js' // B2262
 import {look} from './road-surface.js'
+import {DASH,LINED} from './road-section-rules.js' // B2448
 
 // What the surface is laid from. Everything goes in one message, so what is one object here is one there as well (a fork's
 // way, a crossing's). A house only by its outline: the rest of it has functions.
@@ -40,7 +41,8 @@ export const standing=data=>({...data,props:[],height(x,z,y,heading){return floo
 // B2425: the dashes between the lanes of a stretch of pieces cut to one another, 4 m in each 10 or so, as streets.js add() lays one on a
 // straight piece: counted along the whole stretch, for its pieces are as short as its bend is tight.
 function* dashes(surface,t,way,marks,run,from,to){
-  const start=run[0].from,L=run.at(-1).to-start,count=Math.ceil(L/10),half=Math.min(4,L/count*.6)/2
+  // B2448: outside the towns as the norm has them, and as many as come nearest to it: half a gap at each end of a way, so they run on over it.
+  const start=run[0].from,L=run.at(-1).to-start,count=way.sec?L<DASH.least?0:Math.max(1,Math.round(L/DASH.every)):Math.ceil(L/10),half=way.sec?Math.min(DASH.long,L/2)/2:Math.min(4,L/count*.6)/2
   for(let i=0,k=0;i<count;i++){
     const s=start+L/count*(i+.5);if(s-half<from||s+half>to)continue
     while(k<run.length-1&&run[k].to<s)k++
@@ -65,7 +67,7 @@ export function* layStreets(data){
   for(const {ring,triangles,blocks,lines,nose,fields} of t.lots){yield;if(fields){for(const f of fields){if(late())yield;surface.field(f.ring,.044,look({surface:f.kind}).path,f.kind,WHOLE)}}else if(ring)surface.lot(ring,triangles);else if(lines)surface.bays(lines,nose);else for(const b of blocks)surface.block(...b)}
   yield
   yield* surface.forks() // B1837: which streets run into which, before the first is laid
-  const cut=new Map();for(const way of t.ways){const m=way.width>3&&mitres(way.line,way.width/2+5);if(m)cut.set(way,m)} // B2425
+  const cut=new Map();for(const way of t.ways){const m=way.width>3&&(mitres(way.line,way.width/2+5)||way.sec&&way.width>=LINED&&new Float64Array(way.line.length));if(m)cut.set(way,m)} // B2425
   const trims=yield* bends(t,surface,cut)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165){if(late())yield;surface.fork(f)}
   yield* surface.islands(t.medians?.islands) // B1746

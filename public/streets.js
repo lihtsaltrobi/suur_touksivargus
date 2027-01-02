@@ -16,6 +16,7 @@ import {pathJoins,clipTo} from './path-joins-rules.js' // B1745
 import {rank,lift as layer} from './road-layers.js'
 import {zebrasAt,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {wild} from './place-rules.js' // B2264
+import {sectionOf,EDGE,BROKEN} from './road-section-rules.js' // B2448
 import {roadBoxes,placeOne,merge as crossingsOf} from './crossings-rules.js'
 import {now as season} from './season.js'
 import {bridgeLift,liftAt,rampOf,wet,flooded,rise} from './water-rules.js'
@@ -1000,7 +1001,7 @@ export function streetSurface(t,{snow=false,triangulate}={}){
   }
   // B2264: the gravel beside a road in the country (road-joins.js edges), wider along a highway. It is no footpath: slits() leaves it be.
   function shoulder(point,d,len,width,side,way,ground){
-    const w=way.road!==undefined?SHOULDER.highway:SHOULDER.road,kept=walked
+    const w=sectionOf(way)?.shoulder||(way.road!==undefined?SHOULDER.highway:SHOULDER.road),kept=walked // B2448: by its kind
     walked=null;paving=pattern(GRAVEL);prio=-1
     strip(point,d,len+.04,side*(width/2+w/2-.05),w+.1,.05,look(GRAVEL).path,ground,walkway,away)
     walked=kept;paving=prio=0
@@ -1162,6 +1163,11 @@ export function streetSurface(t,{snow=false,triangulate}={}){
   // B1539: white, a little wider; and the same for a solid line along the middle (crossings left clear, in 2 m steps).
   // B981: cut exactly where it enters the other asphalt (overlap-rules.js clip), at once where that is a fork partner's,
   // so the lines of a fork end at the outline of its two carriageways together.
+  // B2448: an edge's line from a to b, whole or broken by the road's kind; the breaks are counted along the way.
+  function edging(point,a,b,side,way,ground,touch,sect,run){
+    if(sect?.line!==BROKEN){kerb(point,a,b,side,way,ground,touch,sect?EDGE.width:.13);return}
+    for(let s=Math.floor((a+run)/EDGE.every)*EDGE.every-run;s<b;s+=EDGE.every){const f=Math.max(a,s),t=Math.min(b,s+EDGE.long);if(t-f>.05)kerb(point,f,t,side,way,ground,touch,EDGE.width)}
+  }
   function kerb(point,a,b,side,way,ground,touch,width=.13,h=layer.paint,clear=false){
     if(b<=a)return
     const p=point(a,side),q=point(b,side),partners=partnersOf(way),next=onward(way)
@@ -1333,8 +1339,10 @@ export function streetSurface(t,{snow=false,triangulate}={}){
       }
       paving=street=0;roadway=null;prio=0
       // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
-      if(width<6||!made.paved)return
-      if(!made.lined)edges&=~19
+      const sect=sectionOf(way||{},made.paved) // B2448: a narrow road in the country has its gravel beside it too
+      if(!made.paved||width<6&&!(sect&&edges&96))return
+      if(!made.lined||sect&&!sect.line)edges&=sect?.line===0&&made.lined?~3:~19
+      const line=sect?width/2-sect.edge:EDGE_LINE
       // B1539: longer and wider dashes; between two lanes each way a solid double line instead, and none on a crossing.
       const next=onward(way),dash=Math.min(4,len*.6),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to),double=!!way&&!way.oneway&&lanesOf(way)>1
       if(edges&16&&b>a&&double)for(const m of [-.11,.11])kerb(point,a,b,m,way,ground,touch,.1,layer.line,true)
@@ -1358,15 +1366,15 @@ export function streetSurface(t,{snow=false,triangulate}={}){
             street=0
           }
           else if(edges&bit<<5&&raised(way))shoulder(edge,(s0+s1)/2,s1-s0,width,side,way,ground)
-          if(moves&&made.lined&&edgesAt(way,run+(s0+s1)/2)&bit)kerb(edge,Math.max(a,s0),Math.min(b,s1),side*(width/2-EDGE_LINE),way,ground,touch)
+          if(moves&&made.lined&&sect?.line!==0&&edgesAt(way,run+(s0+s1)/2)&bit)edging(edge,Math.max(a,s0),Math.min(b,s1),side*(width/2-line),way,ground,touch,sect,run)
         }
         if(moves)continue
         // B1752: the edge's line starts and ends where the edge does, not at the end of a piece of 10 m.
-        const at=i=>d-len/2+len/n*i,bits=i=>n>1&&made.lined?edgesAt(way,run+at(i+.5)):edges
+        const at=i=>d-len/2+len/n*i,bits=i=>n>1&&made.lined&&sect?.line!==0?edgesAt(way,run+at(i+.5)):edges
         for(let i=0;i<n;){
           if(!(bits(i)&bit)){i++;continue}
           let j=i+1;while(j<n&&bits(j)&bit)j++
-          kerb(point,Math.max(a,at(i)),Math.min(b,at(j)),side*(width/2-EDGE_LINE),way,ground,touch) // B1278: clear of the gutter
+          edging(point,Math.max(a,at(i)),Math.min(b,at(j)),side*(width/2-line),way,ground,touch,sect,run??0) // B1278: clear of the gutter
           i=j
         }
       }
