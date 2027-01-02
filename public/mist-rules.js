@@ -2,7 +2,7 @@
 // It is thickest at the lowest ground around the camera and thins out exponentially with height, so from Toompea
 // the lower town lies in it and a street a few metres higher is clearer than the shore.
 import {daylightAt} from './clock.js'
-import {FIELD,MEADOW,OPEN,WETLAND,BOG,PARK} from './landcover-rules.js'
+import {NONE,FOREST,SCRUB,FIELD,MEADOW,OPEN,WETLAND,BOG,PARK} from './landcover-rules.js'
 
 // How much mist there is now, 0..1: most at dawn (05:30 city time, gone by about 08:00), some all night, none by day;
 // most in autumn, least in summer; thinner under a heavy sky and in snow, none in rain (the rain has its own haze).
@@ -11,7 +11,9 @@ export const seasons={autumn:1,spring:.8,winter:.65,summer:.5}
 // foggy this day's is (mornings), some hardly and some so that the trees stand in milk.
 export const mornings=day=>{let h=Math.imul((day|0)+17,0x5bd1e995);h^=h>>>13;h=Math.imul(h,0x2c1b3c6d);return .65+.6*(((h^h>>>15)>>>0)/4294967296)}
 const land={[FIELD]:1,[MEADOW]:.9,[OPEN]:.6,[WETLAND]:1,[BOG]:1,[PARK]:.45}
-export const openOf=(kind,water=false)=>water?1:land[kind]??0
+// bare: hardly a house stands there (HOUSES in its tile): then ground of no known kind is open land too, and the mist of the fields goes in among the trees.
+export const HOUSES=12
+export const openOf=(kind,water=false,bare=false)=>water?1:land[kind]??(!bare?0:kind===NONE?.8:kind===FOREST||kind===SCRUB?.45:0)
 export const openness=list=>{let n=0,sum=0;for(const v of list)if(v===v){sum+=v;n++}return n?sum/n:0}
 export function strength({minutes,season,cloud=0,rain=0,snow=false,indoors=false,open=0,morning=1}){
   if(indoors)return 0
