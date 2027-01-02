@@ -190,7 +190,7 @@ function look(dt,s){
   const o=alive.get(s.id),f=frame(s),things=[],a=p.a
   for(const q of o?.spots||[]){const g=toWorld(f,{x:q.v,y:q.y,z:-q.u});things.push({id:'kajakas',x:g.x,z:g.z})}
   for(const q of o?.sealsAt||[])if(q.up>.5){const g=toWorld(f,{x:q.v,y:0,z:-q.u});things.push({id:'hallhuljes',x:g.x,z:g.z})}
-  const q=R.seen({x:p.x,z:p.z},a,things)
+  const l=mine(s),q=R.past(s.size,l,l.a)?R.seen({x:p.x,z:p.z},a,things):null
   if(q?.id!==gaze.id)gaze={id:q?.id||'',t:0,told:''}
   if(!q)return
   gaze.t+=dt;if(gaze.t<R.hold||gaze.told)return

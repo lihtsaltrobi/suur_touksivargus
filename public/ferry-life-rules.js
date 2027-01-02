@@ -198,6 +198,16 @@ export const sights=[
 ]
 export const sightIds=sights.map(q=>q.id)
 export function reviveSights(o){const out={};for(const id of sightIds)if(o&&typeof o==='object'&&Number.isFinite(o[id])&&o[id]>0)out[id]=Math.floor(o[id]);return out}
+// Is the sea seen past the ship itself, from l {u,v,y} along the yaw a in the ship's frame? Boats, rafts and the casing stand in the way.
+export function past(size,l,a,eye=1.55){
+  const du=Math.cos(a),dv=-Math.sin(a),h=l.y+eye
+  return !layout(size).walls.some(q=>{
+    if(q.kind==='binoculars'||q.y>h||q.y+q.h<h)return false // not the stand one looks through
+    const c=Math.cos(q.angle||0),s=Math.sin(q.angle||0),u=l.u-q.u,v=l.v-q.v,o=[u*c+v*s,v*c-u*s],d=[du*c+dv*s,dv*c-du*s],half=[q.l/2,q.w/2];let t0=.05,t1=80
+    for(let i=0;i<2;i++){if(Math.abs(d[i])<1e-6){if(Math.abs(o[i])>half[i])return false;continue}const a=(-half[i]-o[i])/d[i],b=(half[i]-o[i])/d[i];t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b))}
+    return t0<t1
+  })
+}
 // The one in the middle of the glasses; from {x,z}, yaw a; things: [{id,x,z,wide}] that move (the gulls, the seals).
 export const hold=1.3
 export function seen(from,a,things=[]){

@@ -57,7 +57,7 @@ try{
   }
   const S=L.decks.sun,H=L.decks.lounge,b2=L.beam/2
   if(size==='big'&&want('cafe')){
-    await does('kohvik',[7,2.25,H,R.facing(0,-1)],'/€/','!!test.laid.open?.armed||!!g.stats.snack',{pic:false});await a.pic('kohvik-lett')
+    await does('kohvik',[7,2.25,H,R.facing(0,-1)],'/€/','!!test.laid.open?.armed||!!g.stats.snack',{pic:false});await a.pic('kohvik-lett');await sleep(450) // the second E pays only 350 ms after the first (laid-out-rules.js)
     await a.use();say('food in the hand',await a.until('!!g.stats.snack'),JSON.stringify(await a.page.evaluate(()=>({money:g.stats.money,snack:g.stats.snack}))));await sleep(500);await a.pic('kohvik-ostetud')
   }
   if(want('seat')){
@@ -92,8 +92,8 @@ try{
   }
   if(size==='big'&&want('bino')){
     await does('kiikar',[27,4,S,R.facing(1,0)],'/kiikriga/','!!g.G.bino&&test.ferryLife.busy?.w==="bino"',{pic:false});await sleep(900)
-    const ids=await a.page.evaluate(()=>{const R=test.ferryLife.rules;return R.sights.filter(q=>q.far&&Math.hypot(q.x-g.p.x,q.z-g.p.z)<q.far&&Math.hypot(q.x-g.p.x,q.z-g.p.z)>900).map(q=>[q.id,Math.round(Math.hypot(q.x-g.p.x,q.z-g.p.z))])});console.log('in sight',JSON.stringify(ids))
-    for(const [id] of ids.slice(0,4)){await a.page.evaluate(id=>{const q=test.ferryLife.rules.sights.find(q=>q.id===id);g.p.a=Math.atan2(g.p.x-q.x,g.p.z-q.z)},id);say('named: '+id,await a.until(`test.ferryLife.last===${JSON.stringify(id)}`,6000));await a.pic('kiikar-'+id)}
+    const ids=await a.page.evaluate(()=>{const R=test.ferryLife.rules;return R.sights.filter(q=>q.far&&Math.hypot(q.x-g.p.x,q.z-g.p.z)<q.far&&Math.hypot(q.x-g.p.x,q.z-g.p.z)>900).map(q=>[q.id,Math.round(Math.hypot(q.x-g.p.x,q.z-g.p.z)),R.past('big',test.ferryLife.at(),Math.atan2(g.p.x-q.x,g.p.z-q.z)-test.ferryLife.mate().a)])});console.log('in sight',JSON.stringify(ids))
+    for(const [id,,clear] of ids.slice(0,4)){if(!clear){await a.page.evaluate(id=>{const q=test.ferryLife.rules.sights.find(q=>q.id===id);g.p.a=Math.atan2(g.p.x-q.x,g.p.z-q.z)},id);say('not named through the ship: '+id,!(await a.until(`test.ferryLife.last===${JSON.stringify(id)}`,2200)));continue}await a.page.evaluate(id=>{const q=test.ferryLife.rules.sights.find(q=>q.id===id);g.p.a=Math.atan2(g.p.x-q.x,g.p.z-q.z)},id);say('named: '+id,await a.until(`test.ferryLife.last===${JSON.stringify(id)}`,6000));await a.pic('kiikar-'+id)}
     await a.use();say('the glasses are down',await a.until('!g.G.bino&&!test.ferryLife.busy'));say('kept in the collection',await a.page.evaluate(()=>Object.keys(test.ferryLife.book()).length>0),JSON.stringify(await a.page.evaluate(()=>test.ferryLife.book())))
   }
   if(size==='big'&&want('shop')){

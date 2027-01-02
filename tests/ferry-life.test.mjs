@@ -106,3 +106,11 @@ test('the food of the ferries\' counters is one mesh in the hand, and every bite
     assert.equal(seen.size,of,f.look+' in '+of)
   }
 })
+test('the glasses look out to sea from every stand, and not through the ship',()=>{
+  const list=R.glasses('big');assert.ok(list.length)
+  for(const g of list){
+    assert.ok(R.past('big',g,g.a),'outwards at '+g.u+' '+g.v);assert.ok(!R.past('big',g,g.a+Math.PI),'inwards at '+g.u+' '+g.v)
+    let open=0;for(let k=-10;k<=10;k++)if(R.past('big',g,g.a+k*.1))open++
+    assert.ok(open>=12,'a wide view at '+g.u+' '+g.v+': '+open+' of 21')
+  }
+})
