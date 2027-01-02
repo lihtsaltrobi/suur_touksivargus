@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 const {T,vehicle}=await import('../public/art.js'),{doorsOf}=await import('../public/acts.js'),R=await import('../public/car-pieces-rules.js')
 const {doorOn,openDoors,foresee,ahead,ready,forgetCuts,hasDoors,SWING}=await import('../public/car-doors.js'),{cars}=await import('../public/car-types.js'),{finish}=await import('../public/build-steps.js')
-const {cab}=await import('../public/taxi.js'),{patrolCar}=await import('../public/patrol.js'),{undent}=await import('../public/dents.js')
+const {cab}=await import('../public/taxi.js'),{patrolCar}=await import('../public/patrol.js'),{undent,bending,atOnce}=await import('../public/dents.js')
 const only=process.env.TYPES?.split(','),all=[...cars.map(c=>[c.type,c.doors>2]),['Hatch',true],['Touring',true],['Patrol',true],['Van',false],['Truck',false],['Rig',false],['Timber',false]].filter(q=>!only||only.includes(q[0]))
 const meshOf=o=>{let b;o.traverse(m=>{if(m.isMesh&&!b&&m.geometry.userData.pieces)b=m});return b}
 const areas=at=>{let s=0;for(let i=0;i<at.length;i+=9){const [a,b]=[3,6].map(k=>[0,1,2].map(j=>at[i+k+j]-at[i+j]));s+=Math.hypot(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])/2}return s}
@@ -61,6 +61,7 @@ test('the cut is made in steps beforehand, and once for a paint',()=>{
 })
 test('dents, a taxi\'s checks and a police car\'s stripes go with the doors',()=>{
   const d=doorsOf('Car'),o=vehicle(new T.Group(),'Car',0xb3262b,2,0,'Car',[0,0,2,0]),m=meshOf(o),bent=m.geometry,door=doorOn(o,'Car',d,-1);door.swing(1)
+  for(const z of [-.5,-.3,-.1]){const x=meet(m.geometry.attributes.position.array,-1,.6,z);assert.ok(x===null||x<d.half-.3,'nothing of a caved-in door is left in its doorway: '+x)}
   assert.ok(m.geometry!==bent);undent(o);assert.equal(openDoors(o),0);door.swing(1);assert.equal(openDoors(o),1);door.end()
   assert.ok(m.geometry!==bent,'whole by now')
   for(const [car,type] of [[cab(new T.Group()),'Saloon'],[patrolCar(new T.Group()),'Patrol']]){
@@ -69,6 +70,15 @@ test('dents, a taxi\'s checks and a police car\'s stripes go with the doors',()=
     door.end();assert.ok(mesh.parent.children.every((c,i)=>c.geometry===before[i]))
   }
   assert.equal(hasDoors('Tractor'),false);assert.ok(!doorOn(vehicle(new T.Group(),'Tractor',0xff0000),'Tractor',doorsOf('Tractor'),1))
+})
+test('a dent that is ready while the door stands open: the body is cut anew, no shut door under the open one',()=>{
+  bending(0);const o=vehicle(new T.Group(),'Car',0x2f6b4f,2,0,'Car',[2,0,0,0]),m=meshOf(o),d=doorsOf('Car'),door=doorOn(o,'Car',d,-1);door.swing(1)
+  // No worker here answers: past its time the page does it itself.
+  const now=performance.now.bind(performance);let on=0;performance.now=()=>now()+(on+=.01);for(let n=0;n<400000&&bending(2);n++);performance.now=now;atOnce();assert.ok(!m.userData.dent.job)
+ ;door.swing(1)
+  const q=finish(R.seaming(m.userData.dent.base.attributes.position.array,m.userData.dent.base.attributes.color.array,m.userData.dent.base.userData.pieces,d,true)),y=(q.front.y[0]+d.waist)/2,[a,b]=R.edgeAt(q.front,y)
+  assert.equal(openDoors(o),1);assert.ok(meet(m.geometry.attributes.position.array,-1,y,(a+b)/2)<d.half-.12);assert.equal(m.parent.children.filter(c=>c.name.startsWith('uks')).length,1);door.end()
+  assert.ok(m.geometry===m.userData.dent.geometry,'its dented shape again')
 })
 test('the inside stays inside: nothing of it sticks out through the skin of any car',()=>{
   const seats=new Map(cars.map(c=>[c.type,c.seats.seats])),bad=[]

@@ -84,7 +84,7 @@ export function bending(ms){
     const q=jobs[at];begin();const {done,value}=q.job.next();if(!done){if(value==='wait')at++;continue}
     const {wait}=q;q.geometry=value;leave(q)
     for(const {m,o} of wait)if(m.userData.dent===q){
-      put(m,value)
+      m.userData.ajar?.away();put(m,value)
       if(o)o.userData.bent=(o.userData.bent||0)+1
     }
   }

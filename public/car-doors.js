@@ -40,17 +40,22 @@ function* making(base,type,d,dents){
   const room=yield* furnished(rest,d,{x:seats?.[0]?.[0]??(flat?.5:.42),back:seats?.[1]?.[1]??(two(type)?null:.85),look:type.charCodeAt(0)%4,rear:Math.max(...(q.rear||q.front).r),skin:[body.position]})
   const put=function*(heap){const from=out.position.length/3;for(const [k,l] of [['position',heap.at],['normal',heap.normal],['color',heap.tint]])for(let i=0;i<l.length;i++){if(i%9000===0&&late())yield;out[k].push(l[i])}return [from,out.position.length/3]}
   yield* put(rest);yield* put(room)
-  const parts=[]
-  for(const o of doors){
-    if(!o){parts.push(null);continue}
-    const shut=[out.position.length/3];yield* put(o.skin);yield* put(o.glass);yield* put(o.back);shut.push(out.position.length/3)
-    yield* put(o.jamb);parts.push(shut)
-  }
+  for(const o of doors)if(o)yield* put(o.jamb)
   yield
   const size=dents?.size||knownSize(base)
-  let whole=geometryOf([['position',out.position,3],['normal',out.normal,3],['color',out.color,3]]);whole.userData={...base.userData,pieces};delete whole.userData.lite
-  if(size)sizeOf(whole,size)
-  yield;whole=yield* bentOf(whole,dents)
+  let main=geometryOf([['position',out.position,3],['normal',out.normal,3],['color',out.color,3]]);main.userData={...base.userData,pieces};delete main.userData.lite
+  yield;main=yield* bentOf(main,dents)
+  // Each shut door is bent by itself: bending parts the triangles, and where each begins has to stay known.
+  const all=[main],parts=[];let n=main.attributes.position.count
+  for(const o of doors){
+    if(!o){parts.push(null);continue}
+    const of=k=>[...o.skin[k],...o.glass[k],...o.back[k]];if(late())yield
+    let g=geometryOf([['position',of('at'),3],['normal',of('normal'),3],['color',of('tint'),3]]);yield;g=yield* bentOf(g,dents);all.push(g);parts.push([n,n+=g.attributes.position.count])
+  }
+  yield
+  const whole=geometryOf(['position','normal','color'].map(k=>{const a=new Float32Array(n*3);let i=0;for(const g of all){a.set(g.attributes[k].array,i);i+=g.attributes[k].array.length}return [k,new T.BufferAttribute(a,3),3]}))
+  whole.userData={...main.userData};if(size)sizeOf(whole,size)
+  yield
   const leaves=[]
   for(const o of doors){
     if(!o){leaves.push(null);continue}
