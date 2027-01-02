@@ -1,6 +1,6 @@
 // Pure route following for buses, trolleybuses and trams, so node tests can import it.
 // A route is a polyline in world metres with stops as distances along it.
-import {lateOf,ownTime,stopTimes,LONG} from './transit-late.js' // B2238: stopped for somebody on the road
+import {lateOf,ownTime,stopTimes,isGone,LONG} from './transit-late.js' // B2238: stopped for somebody on the road
 export const modes={1:'bus',2:'trolleybus',4:'tram',8:'coach',16:'train',32:'train'}
 export function unpack(flat){
   const line=[];let x=0,z=0
@@ -262,17 +262,19 @@ export function parseId(id){const m=/^(\d{1,4}):(\d{1,10})$/.exec(id||'');return
 // Departures on the road at server time now (seconds).
 export function running(r,now){
   const {gone}=timetable(r),list=[]
-  for(let k=Math.ceil((now-gone-LONG-(r.offset||0))/every(r));start(r,k)<=now;k++)if(ownTime(r,k,now)<=gone)list.push(k)
+  for(let k=Math.ceil((now-gone-LONG-(r.offset||0))/every(r));start(r,k)<=now;k++)if(ownTime(r,k,now)<=gone&&!isGone(r,k))list.push(k)
   return list
 }
 // The next n arrivals at stop i of line r after now (a vehicle standing there counts): server
 // seconds of arrival and departure, and the vehicle id. For timetable boards.
-export function arrivals(r,i,now,n=3){
+// B2443: those somebody has driven off with are in none of it; lost: {the seconds when one of them would have come}, in the order of the others.
+export function arrivals(r,i,now,n=3,lost=null){
   const {arrive}=timetable(r),out=[]
   if(!(i>=0&&i<r.stops.length))return out
   const stay=wait(r,i)
   for(let k=Math.ceil((now-stay-LONG-arrive[i]-(r.offset||0))/every(r));out.length<n;k++){
     const late=lateOf(r,k)&&stopTimes(r,k,i),at=late?late.came:start(r,k)+arrive[i],leaves=late?late.leaves:at+stay
+    if(isGone(r,k)){if(lost&&leaves>now)lost.push(at);continue}
     if(leaves>now)out.push({id:vehicleId(r,k),at,leaves})
   }
   return out
@@ -317,7 +319,8 @@ function callers(routes,x,z,reach){
 export function board(routes,x,z,now,n=3,reach=30){
   const out=[]
   for(const [r,i] of callers(routes,x,z,reach)){
-    out.push({mode:r.mode,ref:r.ref,to:r.to,fare:r.fare,etas:arrivals(r,i,now,n).map(a=>Math.max(0,a.at-now))})
+    const lost=[],etas=arrivals(r,i,now,n,lost).map(a=>Math.max(0,a.at-now))
+    out.push({mode:r.mode,ref:r.ref,to:r.to,fare:r.fare,etas,...lost.length&&{lost:lost.map(t=>Math.max(0,t-now))}})
   }
   return out.sort((a,b)=>(a.etas[0]??Infinity)-(b.etas[0]??Infinity)||String(a.ref).localeCompare(String(b.ref),'et',{numeric:true}))
 }

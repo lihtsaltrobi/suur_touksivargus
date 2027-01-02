@@ -30,10 +30,10 @@ export function draws(text){
   return ()=>{h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);h^=h>>>15;return (h>>>0)/4294967296}
 }
 // Where people sit: {x, z} of the seat in the vehicle's frame is in seats.js; row: the front or the back door.
-const rear=type=>capacity(type)>=3&&type!=='Van'&&type!=='BinLorry'
+const rear=type=>capacity(type)>=3&&type!=='Van'&&type!=='BinLorry'&&type!=='Bus'&&type!=='Troll'
 // Who sits in the vehicle car {id, type, taxi, police, mupo}: [{seat, n, role}], the driver first. role: 'driver', 'cabbie', 'trucker',
 // 'officer', 'mupo', 'fare' (who pays the taxi) or 'rider'.
-const heavy=new Set(['Van','Truck','Rig','Timber','BinLorry','Dozer','Tractor'])
+const heavy=new Set(['Van','Truck','Rig','Timber','BinLorry','Dozer','Tractor','Bus','Troll'])
 export function peopleOf(car){
   const draw=draws('inimesed '+bare(car.id)),{type}=car,police=!!car.police,mupo=!!car.mupo
   let n=Math.floor(draw()*256)

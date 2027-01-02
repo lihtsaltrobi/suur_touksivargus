@@ -25,7 +25,7 @@ test('a shot through a wheel names that tyre, the nearer one first',()=>{
   const turned=wheelAt({...car,a:Math.PI/2},0)
   assert.ok(Math.abs(turned.x+1.29)<1e-9&&Math.abs(turned.z-.775)<1e-9)
   assert.equal(wheelHit({type:'Bolt',x:0,z:0,a:0},[-8,.2,0,8,.2,0]),null)
-  assert.equal(wheelHit({type:'Bus',x:0,y:0,z:0,a:0},[-8,.48,-4.6,8,.48,-4.6]).wheel,0)
+  assert.equal(wheelHit({type:'Bus',x:0,y:0,z:0,a:0},[-8,.48,-3.3,8,.48,-3.3]).wheel,0)
 })
 test('each flat costs speed and power, and pulls towards its side',()=>{
   const none=tyreEffect(0),one=tyreEffect(1),all=tyreEffect(15)

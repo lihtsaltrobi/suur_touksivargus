@@ -1,6 +1,6 @@
 // Rules of a police chase, kept free of the browser so they can be tested.
 
-export const crimes={shooting:'Tulistamine',pedestrian:'Jalakäija löödi alla',theft:'Autovargus',explosion:'Plahvatus',arson:'Süütamine',assault:'Kallaletung',shoplifting:'Poevargus',smuggling:'Salakaup',robbery:'Rööv',speeding:'Kiiruse ületamine',cropTheft:'Saagivargus',crash:'Avarii',vandalism:'Lõhkumine',redLight:'Punane tuli',burglary:'Sissemurdmine',resist:'Vastuhakk',ram:'Politsei rammimine',hijack:'Lennukivargus'}
+export const crimes={shooting:'Tulistamine',pedestrian:'Jalakäija löödi alla',theft:'Autovargus',explosion:'Plahvatus',arson:'Süütamine',assault:'Kallaletung',shoplifting:'Poevargus',smuggling:'Salakaup',robbery:'Rööv',speeding:'Kiiruse ületamine',cropTheft:'Saagivargus',crash:'Avarii',vandalism:'Lõhkumine',redLight:'Punane tuli',burglary:'Sissemurdmine',resist:'Vastuhakk',ram:'Politsei rammimine',hijack:'Lennukivargus',bus:'Bussivargus'}
 
 // The words beside the stars: at first what the police are after, then what they do (police-sight.js w.sight).
 export const sightText={seen:'näeb sind',search:'otsib',hidden:'ei leia sind',lost:'kaotas su',coming:'on teel'},TOLD=4
@@ -38,7 +38,8 @@ export function response(wanted,armed=true){
 // so the heavy units come only after a long or varied crime spree.
 export function escalate(wanted,crime,lastCrime){
   // B2152: an airliner taken from the airport is four stars at once.
-  const step=crime===crimes.hijack?35:wanted<=0?10:crime===lastCrime?4:7
+  // B2443: a bus full of people is two at once.
+  const step=crime===crimes.hijack?35:crime===crimes.bus?wanted<=0?20:14:wanted<=0?10:crime===lastCrime?4:7
   return Math.min(maxWanted,wanted+step)
 }
 

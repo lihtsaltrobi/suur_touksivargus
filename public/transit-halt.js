@@ -69,7 +69,9 @@ export function heed(obstacles,live){
   if(early.length&&town.transit.network.routes.length)net.onLate(early.splice(0))
   if(lates.size&&now-swept>1||now<swept){swept=now;tidy(now)}
   for(const v of live){
-    if(v.k.rail||v.r.special||(v.seat+beat)%EVERY||Math.abs(v.x-p.x)>NEAR||Math.abs(v.z-p.z)>NEAR||v.state==='end'||v.state==='wait'&&v.wait>2)continue
+    if(v.k.rail||v.r.special||!G.busHeld?.(v.id)&&(v.seat+beat)%EVERY||Math.abs(v.x-p.x)>NEAR||Math.abs(v.z-p.z)>NEAR||v.state==='end'||v.state==='wait'&&v.wait>2&&!G.busHeld?.(v.id))continue
+    // B2443: this page's player takes it: it goes nowhere.
+    if(G.busHeld?.(v.id)){const h=mine.get(v.id);if(!h?.taken||now-h.said>=4){mine.set(v.id,{seen:now,said:now,rung:now,taken:true});say(v,now,true,v.speed>1)};continue}
     const h=mine.get(v.id),on=holding(v.r,v.dep,now),all=!!h||leads(v)
     const m=before(v,on||v.wait>0?SPACE+2:looks(v.speed),live,obstacles,all)
     if(on){

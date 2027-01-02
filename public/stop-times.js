@@ -16,6 +16,8 @@ import {setExtras,post} from './props-rules.js'
 const icon=l=>l.mode===8?operator(l).icon:{1:'🚌',2:'🚎',4:'🚋'}[l.mode]||'🚆',kind=l=>l.mode===8?operator(l).company:{1:'Buss',2:'Troll',4:'Tramm'}[l.mode]||'Rong'
 // B2261: all of them in the city's time, the coaches and the trains too.
 const when=s=>cityMin(s)<1?'kohe':span(s)
+// B2443: the next one of the line is not coming: somebody has driven off with it.
+const falls=l=>l.lost?.length>0&&!(l.etas[0]<l.lost[0])
 const clockIn=s=>clockText(((G.clock??G.minutes)+cityMin(s))%1440)
 // B2160: a railway platform has the board too, on a post of its own by the spot where E opens the station's window.
 const posts=new WeakMap()
@@ -61,7 +63,7 @@ function build(){
 }
 function paint(s,list,side){
   const {c,map,painted}=faces[side]
-  const rows=list.slice(0,4),clock=clockIn(0),times=rows.map(l=>l.etas.length?when(l.etas[0]):'—')
+  const rows=list.slice(0,4),clock=clockIn(0),times=rows.map(l=>falls(l)?'jääb ära':l.etas.length?when(l.etas[0]):'—')
   // B1732: the picture goes to the graphics card again only when something on it is new.
   const text=JSON.stringify([s.name,clock,rows.map((l,i)=>[l.ref,l.to,times[i]])])
   if(text===painted)return
@@ -110,7 +112,7 @@ function draw(){
   dialog().win.title(s.name)
   let html='<div id=peatus lang=et><small>Kell '+clockText(now)+' · ajad on linnakella minutites, ühise sõiduplaani järgi</small>'
   html+=list.map(l=>'<div class=r><b class=l>'+icon(l)+' '+esc(l.ref)+'</b><span>'+kind(l)+' → '+esc(l.to)+'</span><span class=t>'+
-    (l.etas.length?l.etas.slice(0,3).map(e=>when(e)+' <small>('+clockIn(e)+(l.mode===8?' · '+(l.fare?'€'+l.fare:'tasuta'):'')+')</small>').join('<br>'):'<span class=none>pole teel</span>')+'</span></div>').join('')
+    (l.lost?l.lost.slice(0,2).map(e=>'<s>'+clockIn(e)+'</s> '+kind(l).toLowerCase()+' jääb ära<br>').join(''):'')+(l.etas.length?l.etas.slice(0,3).map(e=>when(e)+' <small>('+clockIn(e)+(l.mode===8?' · '+(l.fare?'€'+l.fare:'tasuta'):'')+')</small>').join('<br>'):'<span class=none>pole teel</span>')+'</span></div>').join('')
   if(!list.length)html+='<small>Sellest peatusest ei käi ükski liin läbi.</small>'
   dialog().querySelector('section').innerHTML=html+'</div>'
 }

@@ -19,6 +19,8 @@ export const layouts={
   Rig:{seats:[[.6,-2]],y:1.1,scale:.95,side:1.9,back:3.6},
   Timber:{seats:[[.6,-3.6]],y:1.1,scale:.95,side:1.9,back:5.2},
   BinLorry:{seats:[[.6,-3.05],[-.98,4.5,1,.6],[.98,4.5,1,.6]],y:.95,scale:.95,side:1.9,back:5.1}, // B2107: two stand on the steps at the back
+  // B2443: who rides along in a bus: on the first seats behind the cab. They get out by the front door.
+  Bus:{seats:[[.72,-2.6],[-.72,-1.4],[.72,-.2]],y:.35,scale:1,side:1.95,back:6.6},Troll:{seats:[[.72,-2.6],[-.72,-1.4],[.72,-.2]],y:.35,scale:1,side:1.95,back:6.6},
   Dozer:{seats:[[.42,.5]],y:1.05,scale:.9,side:2.3,back:3.2},
   Tank:{seats:[[.45,.6]],y:1.45,scale:.9,side:2.4,back:4}, // B1572
   Tractor:{seats:[],y:1.1,scale:.9,side:1.8,back:2.8}, // B1563: one seat in the cab

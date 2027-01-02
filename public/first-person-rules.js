@@ -6,7 +6,7 @@ export const eyes=1.6
 // Where the camera sits in a vehicle: ahead of its middle and above the road, in metres.
 // B1958: those whose windscreen stands further forward than a car's, or the camera would be inside the cab; and the electric
 // scooter, on which one stands: a hand's breadth lower the fist on the bar fills the corner of the picture.
-const cabs={Bolt:{ahead:.25,up:1.78},Van:{ahead:1.9,up:1.62},Truck:{ahead:4,up:2.75},BinLorry:{ahead:4,up:2.75},...table(c=>c.cab)}
+const cabs={Bolt:{ahead:.25,up:1.78},Van:{ahead:1.9,up:1.62},Truck:{ahead:4,up:2.75},BinLorry:{ahead:4,up:2.75},Bus:{ahead:5.9,up:2.05},Troll:{ahead:5.9,up:2.05},...table(c=>c.cab)}
 export function bonnet(type,enclosed,bulk=0){
   if(Object.hasOwn(cabs,type))return {...cabs[type]}
   if(!enclosed)return {ahead:.25,up:1.55}

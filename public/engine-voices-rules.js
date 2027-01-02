@@ -58,7 +58,7 @@ export const types={
   Rig:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:560,redline:2300,body:[48,110],turbo:.08,clatter:.6}],
   Timber:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:560,redline:2300,body:[48,110],turbo:.08,clatter:.65}],
   BinLorry:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:640,redline:2400,body:[52,115],turbo:.07,clatter:.7}],
-  Bus:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:600,redline:2500,body:[55,125],turbo:.07,clatter:.5}],
+  Bus:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:600,redline:2500,body:[55,125],turbo:.07,clatter:.5}],Troll:['electric'], // B2443
   Dozer:['diesel',{cylinders:6,idleRpm:650,redline:2100,body:[45,95],clatter:.7,turbo:.04}],
   Tank:['diesel',{cylinders:12,pattern:'even',amps:[1,.94,1.04,.92,1,.96,1.03,.9,1,.95,1.02,.93],idleRpm:600,redline:2600,body:[40,100],bodyDb:9,clatter:.4,turbo:.06}],
   // B1563: the farm tractor: a slow three-cylinder diesel, the clattery one artur means.

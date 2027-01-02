@@ -142,7 +142,7 @@ export function heldur({r=Math.random,at=0}={}){
 }
 
 // ---- Where he sits: the front seat beside the driver of a closed vehicle (not a lorry's bunk nor a tank).
-const cabs=new Set(['Truck','Rig','Timber','BinLorry','Dozer','Tank','Tractor'])
+const cabs=new Set(['Truck','Rig','Timber','BinLorry','Dozer','Tank','Tractor','Bus','Troll'])
 export const fits=type=>capacity(type)>0&&!cabs.has(type)&&layouts[type].seats[0][0]>.2&&!layouts[type].pose
 // Free when no player sits there and no hitchhiker (hitch-rules.js).
 export const seatFree=(taken,hitch)=>!taken.includes(1)&&hitch?.at!==1

@@ -26,9 +26,18 @@ function pole(r,i){
   for(const q of t.platforms){const g=Math.hypot(q.x-d.ox,q.z-d.oz);if(g<gap){gap=g;best={x:q.x,z:q.z}}}
   poles.set(key,best);return best
 }
+// B2443: the people of a bus somebody takes go their own ways from now on (bus-take.js): [{actor, on: who was getting on, out: who came out of it}],
+// out of this crowd for good.
+const given=new Set()
+export function handOver(id){
+  const out=[];if(given.size>40)given.clear();given.add(id);if(!crowd)return out
+  for(const [k,o] of crowd.people)if(k.startsWith(id+':')){crowd.people.delete(k);if(isDown(o.actor)){o.actor.removeFromParent();continue}out.push({actor:o.actor,on:k.includes(':on:')})}
+  return out
+}
 function gather(){
   const now=town.transit.clock?.()??net.now()/1000,trains=town.transit.clock?.(true)??now,out=[]
   for(const v of town.transit.live){
+    if(given.has(v.id))continue
     if(Math.hypot(v.x-p.x,v.z-p.z)>sight+60)continue
     for(const i of stopsOf(v))for(const q of atStop(v.r,v.dep,i,isTrain(v.kind)?trains:now,pole(v.r,i)))if(Math.hypot(q.x-p.x,q.z-p.z)<sight)out.push(v.k.rail?{...q,rail:doorsAt(v.r,i)[0]}:q)
   }

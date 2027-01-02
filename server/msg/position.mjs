@@ -144,6 +144,7 @@ export const presence={
       cab:ride==='Car'&&m.pos.cab===true,
       patrol:(ride==='Car'||ride==='Van')&&m.pos.patrol===true,
       vest:r==='city'&&m.pos.vest===true||undefined, // B1014: body armour
+      doors:(ride==='Bus'||ride==='Troll')&&m.pos.doors===true||undefined, // B2443: a bus with its doors open
       // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
       speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(onHorse(ride)?horseTop:40,m.pos.speed)):undefined,
       seat:ride?undefined:seatOf(m.pos)||undefined,

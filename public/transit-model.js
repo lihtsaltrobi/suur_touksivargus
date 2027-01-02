@@ -8,7 +8,7 @@ import {bytes} from './sport-model.js'
 import {group,wheel,box,bake,models as baked,bakedGeometry} from './art.js'
 import {shapes} from './transit-kinds-rules.js'
 import {glassOf} from './car-lamps-rules.js' // B2410
-import {PLAIN,GLASS,HEAD,TAIL,PAINT,LIT} from './car-shine-rules.js'
+import {PLAIN,GLASS,HEAD,TAIL,PAINT,LIT,seatBox} from './car-shine-rules.js'
 import {tramCabs} from './tram-cab-rules.js'
 import {platesIn} from './plates-rules.js'
 
@@ -30,7 +30,7 @@ const bodies={
   8:{file:'coach',sections:[['Coach']],wheel:[1.12,.5,10]},
   16:{file:'train'},32:{file:'train'} // trains-art.js puts these together
 }
-const wipes={1:[1.42,-6,.153,.85],2:[1.42,-6,.153,.85],long:[1.42,-4.4,.153,.85],4:[1.25,-4.71,.47,.62],old:[1.21,-4.43,.24,.58],8:[1.5,-6.8,.17,.95]}
+export const wipes={1:[1.42,-6,.153,.85],2:[1.42,-6,.153,.85],long:[1.42,-4.4,.153,.85],4:[1.25,-4.71,.47,.62],old:[1.21,-4.43,.24,.58],8:[1.5,-6.8,.17,.95]}
 // B2006: the panes round a tram's driver as parts of their own (cabscreen, cabside), so that the shared car material shows the
 // cab and the driver in them (car-shine.js) and not a saloon's lit window. tram.py has the side ones among the saloon's glass:
 // the triangles before the cab's own back edge.
@@ -52,6 +52,8 @@ async function load(file){
   }catch(e){console.warn('A Blender model ('+files[file]+') did not load, the hand-built one stands in:',e?.message||e)}
 }
 const came=new Map()
+// B2443: the driver of a bus behind its windscreen: who it is says the number the bus wears (bus-take-rules.js driverOf, car-shine.js seatPeople).
+const busCabs={Bus:seatBox({belt:1.2,top:2.4,front:-5.95,back:-4.75}),Long0:seatBox({belt:1.2,top:2.4,front:-4.35,back:-3.15})}
 // count: how many files have come. fresh(body, was): whether that of a body came after the count was `was`.
 export const models={count:0,fresh:(body,was)=>(came.get(bodies[body]?.file)||0)>was,has:body=>came.has(bodies[body]?.file),drop(file){came.delete(file);delete parts[file]}}
 const materials=new Map()
@@ -65,6 +67,7 @@ export function add(o,file,prefix,own){
     const what=name.slice(prefix.length);if(what.includes('_'))continue
     const [colour,kind]=looks[what]||[0,PLAIN],m=new T.Mesh(geo,material(own?.[what]??colour))
     m.userData.kind=what==='paint'?PAINT:kind;m.userData.shine=m.userData.kind;if(what==='cabscreen'||what==='cabside')m.userData.cab=tramCabs[prefix.split('_')[0]].box
+    else if(what==='screen'&&busCabs[prefix.split('_')[0]])m.userData.cab=busCabs[prefix.split('_')[0]]
     if(kind===HEAD||kind===TAIL)m.userData.lens=glassOf(lampKinds[/^[A-Za-z]+/.exec(prefix)[0]]??null,kind===HEAD?'head':'tail')
     o.add(m)
   }

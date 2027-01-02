@@ -33,6 +33,7 @@ const crimeRep={[crimes.shooting]:[-2,'tulistasid linnas'],[crimes.pedestrian]:[
   [crimes.explosion]:[-4,'plahvatus'],[crimes.arson]:[-5,'süütamine'],[crimes.assault]:[-1,'ründasid'],[crimes.shoplifting]:[-3,'poevargus'],[crimes.speeding]:[-1,'kihutasid'],
   [crimes.cropTheft]:[-3,'varastasid naabri peenralt'], // B1565: Lapitalu's potato thief
   [crimes.hijack]:[-5,'viisid reisilennuki ära'], // B2152
+  [crimes.bus]:[-4,'viisid liinibussi ära'], // B2443
   [crimes.burglary]:[-3,'murdsid korterisse']} // B871: an NPC flat's lock picked
 export const counted=['npc','police','given','taken','crashes','wrecks','arrests','jobs','careful','taara','kevadtuled','kaarsild']
 export const fresh=()=>({score:0,log:[],all:{},session:{},beat:{},lost:{},times:{},far:{},now:{}})

@@ -270,6 +270,7 @@ import './busstation-hall.js' // B1407
 import './mall.js' // B1409
 import './petting.js' // B1082
 import './carjack.js' // B2426
+import './bus-take.js' // B2443: a bus of a line taken out of its driver's hands
 import './uphill.js' // B1071
 import './lamps.js' // B1225
 import './eyes.js' // B1292

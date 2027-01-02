@@ -39,6 +39,13 @@ export function alight(v){
   if(list.open)list.close()
   return why==='end'?'Liini lõpp'+(here?' · '+here:''):'Väljusid · '+here
 }
+// B2443: somebody takes the bus (bus-take.js): its riders are on the pavement at q, by no stop of theirs.
+export function putOut(v,q,text){
+  if(G.passenger!==v)return
+  G.passenger=null;G.ticket=null;v.rider=false;v.dest=null;v.off=false
+  if(list.open)list.close()
+  Object.assign(p,{x:q.x,z:q.z});p.y=floor(p.x,p.z)+.13;G.grounded=true;G.air=0;G.push=null;net.update();toast(text)
+}
 export function board(v){
   // B1039: a coach takes a ticket (r.fare euros) at the door.
   if(v.r.fare){

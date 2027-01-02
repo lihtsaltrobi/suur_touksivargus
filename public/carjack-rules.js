@@ -162,7 +162,7 @@ export function act(m,dt,env){
   }
   const want=s.back?headingOf(-dx,-dz):headingOf(dx,dz);m.a+=Math.max(-TURN*dt,Math.min(TURN*dt,wrap(want-m.a)))
   // Somebody in the way: a step to the side round them, else a moment's wait.
-  for(const turn of [0,.7,-.7,1.3,-1.3]){
+  for(const turn of [0,.7,-.7,1.3,-1.3,1.75,-1.75]){
     const c=Math.cos(turn),n=Math.sin(turn),x=m.x+(dx*c-dz*n)/left*run,z=m.z+(dx*n+dz*c)/left*run
     if(turn&&env.car&&!env.gone&&crosses(toLocal(env.car,{x,z}),toLocal(env.car,{x,z:z+1e-4}),env.size,ROOM-.03))continue
     if(env.free(x,z,m)){

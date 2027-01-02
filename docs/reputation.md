@@ -203,6 +203,7 @@ What each deed weighs once it is a full habit:
 | resist | hakkasid politseile vastu | -30 | -4 | 18 | -4 | 10 | 0.15 | 21 |
 | ram | rammisid politseid | -36 | -10 | 18 | -4 | 14 | 0.15 | 28 |
 | hijack | viisid lennuki ära | -40 | -36 | 20 | -14 | 34 | 0.4 | 60 |
+| bus | viisid liinibussi ära | -38 | -28 | 22 | -12 | 16 | 0.25 | 30 |
 | arrest | istusid kinni | -18 | -6 | 10 | -10 | 6 | 0.12 | 28 |
 | surrender | andsid end politseile üles | 14 | 6 | -8 | 0 | 0 | 0.12 | 21 |
 | paljastus | sinu kaksikelu tuli välja | -6 | -24 | -10 | -42 | 34 | 0.5 | 28 |

@@ -33,6 +33,9 @@ export const vehicles={
   Rig:{speed:25,r:1.25,length:1.8,wheelbase:3.8,lock:42,mass:15000,power:330,cg:1.1,front:.4,grip:.8,drive:'rear',gears:6,brake:4.6,offRoad:.45,label:'Sõida rekkaga'},
   Timber:{speed:25,r:1.25,length:3.4,wheelbase:5.6,lock:42,mass:17000,power:360,cg:1.15,front:.38,grip:.82,drive:'rear',gears:6,brake:4.6,offRoad:.65,label:'Sõida metsaveoautoga'},
   BinLorry:{speed:24,r:1.25,length:3.28,wheelbase:5.3,lock:46,mass:14000,power:230,cg:1.25,front:.42,grip:.82,drive:'rear',gears:6,brake:4.8,offRoad:.5,label:'Sõida prügiautoga'}, // B2107
+  // B2443: a city bus of a line, driven off with (bus-take.js), and a trolleybus: slow to start, long to stop, wide round a corner.
+  Bus:{speed:22,r:1.25,length:4.75,wheelbase:5.8,lock:33,mass:11000,power:150,cg:1.15,front:.4,grip:.8,drive:'rear',gears:6,brake:3.9,offRoad:.35,label:'Sõida bussiga'},
+  Troll:{speed:19,r:1.25,length:4.75,wheelbase:5.8,lock:33,mass:12000,power:170,cg:1.2,front:.4,grip:.8,drive:'rear',gears:1,motor:11,brake:3.9,offRoad:.35,label:'Sõida trolliga'},
   Dozer:{speed:3.2,r:1.45,length:1.25,wheelbase:2.2,lock:50,mass:19000,power:140,cg:.9,front:.5,grip:1,drive:'all',gears:3,brake:8,offRoad:1,label:'Sõida buldooseriga'},
   // B1572: the tank of the military camps (camps-rules.js): slow, very heavy, turns on its tracks with a wide lock.
   Tank:{speed:8.5,r:1.7,length:1.8,wheelbase:3.4,lock:55,mass:42000,power:1100,cg:1,front:.5,grip:1.15,drive:'all',gears:4,brake:9,offRoad:1,label:'Sõida tankiga'},
@@ -125,7 +128,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold,loose){
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface*flat.speed
   // B1150: the knocks it has taken bend the track, shake the front and weaken the brakes and the engine.
   const hurt=knocks(p.wear)
-  const gears=gearing(spec),power=spec.power*1000*(p.turbo?1.35:1)*(.4+.6*surface)*flat.power*(hurt?hurt.power:1)
+  const gears=gearing(spec),power=spec.power*1000*(p.turbo?1.35:1)*(.4+.6*surface)*flat.power*(hurt?hurt.power:1)*(p.ride==='Troll'?p.power??1:1) // B2443: a trolleybus whose battery is empty
   const lag=spec.pull||1,input=clamp(steer,-1,1),hand=!!brake,full=lockAngle(spec)
   let vx=p.speed||0,vy=p.side||0,r=p.yaw||0,ax=p.ax||0,turn=0,skid=0,X=0,Y=0
   let gear=p.gear?clamp(p.gear,-1,spec.gears):1,shift=p.shift||0

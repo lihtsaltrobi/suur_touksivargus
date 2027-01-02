@@ -10,6 +10,7 @@ import {stamp} from './tyres.mjs' // B2291
 import {costsLeft,costsMend} from './costs.mjs'
 import {crewDeed} from './crew.mjs'
 import {items} from '../../public/pickup-rules.js'
+import {judge as busFair,spent} from '../../public/bus-take-rules.js' // B2443
 
 // A disconnect or a trip back to the city releases both slots immediately.
 export function leaveDiamond(w,p){
@@ -24,7 +25,7 @@ export function leaveDiamond(w,p){
 // at its own place again. B1193: an accident set to null is cleared. B2426: so is a car nobody is being pulled out of any more. B2152: a plane of the airport back at its stand. B2387: a ferry's car that is where the clock has it again. Other null values stay invalid, as before.
 function gone(values,room){
   if(room!=='city')return values
-  for(const [key,v] of Object.entries(values))if(v===null&&(key.startsWith('ride:')||key.startsWith('crash:')||key.startsWith('jack:')||key.startsWith('air:')||key.startsWith('fc:')))delete values[key]
+  for(const [key,v] of Object.entries(values))if(v===null&&(key.startsWith('ride:')||key.startsWith('crash:')||key.startsWith('jack:')||key.startsWith('bus:')||key.startsWith('air:')||key.startsWith('fc:')))delete values[key]
   return values
 }
 
@@ -107,6 +108,11 @@ export const world={
       const rides=p.room==='city'&&w.rides&&state.rev===m.rev?w.rides.guard(()=>w.rides.judge(p,state.values,m.change,now)):null
       if(rides?.drop)return void w.send(s,{key:p.room,state,retry:m.seq})
       if(p.room==='city'&&!movesFair(m.change,p))return void w.send(s,{key:p.room,state,retry:m.seq}) // B2327
+      // B2443: a bus of a line is taken only by one who stands at it, while its trip runs; the record of it goes when that is over.
+      if(p.room==='city'){
+        if(w.line&&busFair(m.change,state.values,p,now,w.line))return void w.send(s,{key:p.room,state,retry:m.seq})
+        if(!(now-w.busesAt<60e3)){w.busesAt=now;for(const k of spent(state.values,now))if(!(k in m.change))m.change[k]=null}
+      }
       // B2069: the players' own helicopters and boats by the server's rules (server/msg/autod.mjs); a page's own are none of its keys.
       const craft=p.room==='city'&&w.autod&&state.rev===m.rev&&Object.keys(m.change).some(k=>k.startsWith('craft:'))
       if(craft&&craftChange(w,p,state.values,m.change))return void w.send(s,{key:p.room,state,retry:m.seq})

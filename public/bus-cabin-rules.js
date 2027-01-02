@@ -39,8 +39,8 @@ export const bays=(c,i=0)=>{
   const n=9,pitch=c.L*.865/n
   return [...Array(n)].map((_,i)=>({z:(i+.5-n/2)*pitch,w:pitch,door:[0,(n-1)/2,n-1].includes(i)}))
 }
-// Everything in section i of cabin c.
-export function interior(c,i=0){
+// Everything in section i of cabin c. who: the driver of a bus, {skin, coat} (B2443: the one seen through the windscreen).
+export function interior(c,i=0,who=null){
   const F=c.floor,C=c.ceil,L=c.L,z0=i*(c.L+gap),out=[],add=(...a)=>out.push(part(...a))
   const first=!i,last=i===c.n-1,tram=c.cab.x===0,front=-L/2+(first?.06:.02),back=last&&c.rearAt||L/2-(last?.06:.02),mid=(front+back)/2,len=back-front
   // Floor, ceiling and the coves between ceiling and walls.
@@ -96,7 +96,7 @@ export function interior(c,i=0){
     if(!s.a&&Math.abs(Math.abs(s.x)-c.aisle-(c.half-c.aisle)/4)<.01&&Math.round((s.z-c.rows[0])/c.pitch)%2===1)
       add('hard','tube',yellow,Math.sign(s.x)*(c.aisle+.02),(F+C)/2,s.z-z0-.26,.04,C-F,.04,{k:'pole'})
   }
-  if(first)out.push(...(tram?tramCab(c,F,C,front):busCab(c,F,C,front)))
+  if(first)out.push(...(tram?tramCab(c,F,C,front):busCab(c,F,C,front,who||{skin,coat:0x24427a})))
   else for(const s of [-1,1])add('hard','box',0x30353c,s*(W-.1),(F+C)/2,front+.02,.2,C-F,.08) // the joint to the section ahead
   if(last){
     // The back wall below the rear window and above it.
@@ -109,7 +109,7 @@ export function interior(c,i=0){
   return out
 }
 // The driver on the left behind the windscreen, the cab's low wall with glass above, the front door on the right.
-function busCab(c,F,C,front){
+function busCab(c,F,C,front,who){
   const out=[],add=(...a)=>out.push(part(...a)),{x,z,hx,hz}=c.cab,right=x+hx,rear=z+hz
   // Windscreen and the dashboard under it, the destination box over it.
   add('glass','box',0x9fc4d8,0,1.75,front-.03,2*W,1.2,.01,{k:'windscreen'})
@@ -136,13 +136,13 @@ function busCab(c,F,C,front){
   add('hard','soft',0x26314a,x,y+.53,dz-.18,.4,.16,.42,{r:.05})
   for(const s of [-1,1])add('hard','soft',0x26314a,x+s*.1,y+.27,dz-.38,.14,.46,.14,{r:.05})
   add('hard','soft',0xeef1f6,x,y+.86,dz-.02,.42,.58,.26,{r:.09,k:'driver'})
-  add('hard','soft',0x24427a,x,y+.84,dz,.44,.5,.24,{r:.08})
-  add('hard','soft',skin,x,y+1.27,dz-.03,.19,.24,.21,{r:.08})
-  add('hard','soft',0x24427a,x,y+1.4,dz-.04,.23,.08,.25,{r:.04})
+  add('hard','soft',who.coat,x,y+.84,dz,.44,.5,.24,{r:.08})
+  add('hard','soft',who.skin,x,y+1.27,dz-.03,.19,.24,.21,{r:.08})
+  add('hard','soft',who.coat,x,y+1.4,dz-.04,.23,.08,.25,{r:.04})
   add('hard','box',0x15181d,x,y+1.37,dz-.18,.18,.02,.1)
   for(const s of [-1,1]){
     add('hard','soft',0xeef1f6,x+s*.2,y+.95,dz-.25,.1,.1,.36,{r:.04,rx:-.3})
-    add('hard','soft',skin,x+s*.17,y+1.02,dz-.45,.07,.07,.08,{r:.03})
+    add('hard','soft',who.skin,x+s*.17,y+1.02,dz-.45,.07,.07,.08,{r:.03})
   }
   add('hard','ring',0x15181d,x,y+1.05,dz-.42,.42,.42,.04,{rx:-1.1})
   add('hard','tube',0x2a2f38,x,y+.88,dz-.52,.05,.36,.05,{rx:.5})

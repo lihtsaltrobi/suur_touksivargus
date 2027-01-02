@@ -26,6 +26,7 @@ const mix=(a,b,u)=>a+(b-a)*u
 export function transition(before,q,theft=false){
   if(!before||before.room!=='city'||q.room!=='city')return null
   if(Math.hypot(q.x-before.x,q.z-before.z)>6||!q.ride&&before.ride&&(q.fall||q.swimming))return null
+  if(theft&&!before.ride&&doorOf(q.ride).own)return null // B2443: they have walked in and sat down already (bus-take.js)
   if(!before.ride&&q.ride)return !enclosed(q.ride)?'mount':theft?'steal':'enter'
   if(before.ride&&!q.ride)return enclosed(before.ride)?'exit':'dismount'
   if(!!before.carry!==!!q.carry)return q.carry?'lift':'drop'
@@ -62,11 +63,12 @@ export const doors={
   Rig:{half:1.25,hinge:-2.77,length:1.1,sill:1.09,waist:1.69,top:2.72,inset:.05},
   Timber:{half:1.25,hinge:-4.37,length:1.1,sill:1.09,waist:1.69,top:2.72,inset:.05}, // B1820: the lorries of one cab
   BinLorry:{half:1.25,hinge:-3.83,length:1.1,sill:1.09,waist:1.69,top:2.45,inset:.05}, // B2107
+  Bus:{half:1.25,hinge:-5.1,length:1,sill:.3,waist:1.2,top:2.4,inset:0,own:true}, // B2443: no leaf of this kind: its own folding doors (bus-ride.js)
   Dozer:{half:.82,hinge:-.15,length:.95,sill:1.25,waist:1.9,top:2.65,inset:.05},
   Tank:{half:.9,hinge:-.4,length:.9,sill:1.3,waist:1.8,top:2.4,inset:.05}, // B1572
   Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563
 }
-doors.Touring=doors.Hatch
+doors.Touring=doors.Hatch;doors.Troll=doors.Bus
 
 doors.Patrol=doors.Mupo={half:.905,hinge:-.72,length:1.12,sill:.27,waist:.9,top:1.34,inset:.2} // B1820: the police estate
 // The body of a car that rides as a Car: a taxi's (cab-body.js), a patrol or MUPO car's.
@@ -84,7 +86,9 @@ export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 // B1783: crush, the car's dents (crush-rules.js crushShown): over a caved side the leaf is bent like it.
 // B2188: old, how worn the car is (car-wear-rules.js): its door may be of another paint.
 export function door(parent,type,color,side,bolt=null,crush=null,old=0,rear=null){
-  const d=rear||doorOf(bolt||type),g=group(parent),decal=!rear&&hailed.includes(bolt)&&doorDecal(d,side)
+  const d=rear||doorOf(bolt||type),g=group(parent)
+  if(d.own)return {g,swing(){}} // B2443: a bus opens its own doors (bus-take.js)
+  const decal=!rear&&hailed.includes(bolt)&&doorDecal(d,side)
   const paint=(rear?null:doorTone(old,side))??(type==='Van'?vanPaint(limitPaint(type,color??defaultPaint)):limitPaint(type,color??defaultPaint)),z=d.hinge+d.length/2
   if(decal)box(g,0x17151f,...decal.opening)
   else box(g,0x17151f,side*(d.half+(bolt==='Saloon'?.014:.004)),(d.sill+d.waist)/2,z,bolt==='Saloon'?.04:.02,d.waist-d.sill,d.length)
@@ -127,7 +131,7 @@ export function acting(world,free=()=>true){
     finish(o)
     const act=o.act={kind,at:now,rest:o.body?.position.clone()}
     if(kind==='enter'||kind==='steal'){
-      const from=toLocal(q,before),side=doorSide(from.x,side=>{const at=toWorld(q,{x:side*1.5,z:seatOf(q.ride)});return free(at.x,at.z,q.y)})
+      const from=toLocal(q,before),side=doorOf(q.ride).own?1:doorSide(from.x,side=>{const at=toWorld(q,{x:side*1.5,z:seatOf(q.ride)});return free(at.x,at.z,q.y)})
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o),heading:Number.isFinite(before.a)?before.a-q.a:undefined})
       act.door=door(act.props,q.ride,paintOf(q),side,coachOf(q),crushShown(q.crush,q.wear),q.old)
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()

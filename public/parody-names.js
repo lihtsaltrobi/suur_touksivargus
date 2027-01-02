@@ -11,7 +11,7 @@ export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'T
 // Car makes by vehicle type, shown with the drive prompt (rides.js). B1904: rob chose these, two real words each, as in Põrsas Tšilli; the
 // types and files keep their first names (Aukude, Tosla, Hiiluks …).
 export const cars={...table(c=>c.make),Van:'Pakipunn',Moto:'Pirita Pörr',Sidecar:'Urraal M-66',Bike:'Vändakas',Cargo:'Kastikunn',Quad:'Mättahüppaja',Skate:'Krõbin',Solo:'Üksratas',
-  Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',BinLorry:'Neelaja N3',Dozer:'Mullamutt D6',Tank:'Kilpkonn KK-1',Tractor:'Vagur V-85'}
+  Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',BinLorry:'Neelaja N3',Bus:'Linnaliini Lohv',Troll:'Sarviline Sõõr',Dozer:'Mullamutt D6',Tank:'Kilpkonn KK-1',Tractor:'Vagur V-85'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
   kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus',raeapteek:'Raeapteek',saun:'Kalamaja Leililaev',kolde:'Pelgu Poeke',

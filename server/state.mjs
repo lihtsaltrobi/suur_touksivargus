@@ -12,6 +12,7 @@ import {validSlid} from '../public/shoved-rules.js' // B1996
 import {validFell} from '../public/topple-rules.js' // B1997
 import {validCrash,MOST as crashes} from '../public/accident-rules.js'
 import {validJack,MOST as jacks} from '../public/carjack-rules.js'
+import {validTake,MOST as buses} from '../public/bus-take-rules.js'
 import {validBroke,MOST as brokenMost} from '../public/breakables-rules.js'
 import {validDoor,MOST as doorsMost} from '../public/door-rules.js'
 import {validMoved,MOST as movedMost} from '../public/grab-rules.js'
@@ -95,13 +96,14 @@ export function allowGrenade(thrown,{grenade,bomb:dropped,boom},player,now){
 export const validColor=c=>Number.isInteger(c)&&c>=0&&c<=0xffffff
 export function validState(room,v){
   if(!bounded(v)||JSON.stringify(v).length>24000)return false
-  if(room==='city')return Object.keys(v).filter(k=>k.startsWith('horse:')).length<=horsesOut&&Object.keys(v).filter(k=>k.startsWith('crash:')).length<=crashes&&Object.keys(v).filter(k=>k.startsWith('jack:')).length<=jacks&&Object.keys(v).filter(k=>k.startsWith('broke:')).length<=brokenMost&&Object.keys(v).filter(k=>k.startsWith('door:')).length<=doorsMost&&Object.keys(v).filter(k=>k.startsWith('moved:')).length<=movedMost&&Object.keys(v).filter(k=>k.startsWith('fc:')).length<=ferryWords&&Object.entries(v).every(([key,o])=>key.startsWith('fc:')?validWord(key,o):point(o)&&(
+  if(room==='city')return Object.keys(v).filter(k=>k.startsWith('horse:')).length<=horsesOut&&Object.keys(v).filter(k=>k.startsWith('crash:')).length<=crashes&&Object.keys(v).filter(k=>k.startsWith('jack:')).length<=jacks&&Object.keys(v).filter(k=>k.startsWith('bus:')).length<=buses&&Object.keys(v).filter(k=>k.startsWith('broke:')).length<=brokenMost&&Object.keys(v).filter(k=>k.startsWith('door:')).length<=doorsMost&&Object.keys(v).filter(k=>k.startsWith('moved:')).length<=movedMost&&Object.keys(v).filter(k=>k.startsWith('fc:')).length<=ferryWords&&Object.entries(v).every(([key,o])=>key.startsWith('fc:')?validWord(key,o):point(o)&&(
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key==='jar:ootesaal'?Number.isSafeInteger(o.sum)&&o.sum>0&&o.sum<1e7: // B1080: the accordion player's hat
     key==='heli'||key==='heli2'||key==='plane'||key==='plane2'||key==='jetpack'?validCraft(o):
     airKey.test(key)?validAir(o): // B2152
     key.startsWith('craft:')?validOwn(key,o): // B2069: a helicopter or a boat of somebody's own
     key.startsWith('crash:')?validCrash(key,o): // B1193: an accident in the traffic
+    key.startsWith('bus:')?validTake(key,o): // B2443: a bus of a line somebody takes or has driven off with
     key.startsWith('jack:')?validJack(key,o): // B2426: a car somebody is being pulled out of
     key.startsWith('broke:')?validBroke(key,o): // B1200: a thing of the street that is broken or carried off
     key.startsWith('door:')?validDoor(key,o): // B1160: a door or a gate last opened or shut
@@ -109,7 +111,7 @@ export function validState(room,v){
     key.startsWith('horse:')?validHorse(key,o): // B1800: a horse ridden or left somewhere
     key.startsWith('tow:')?validTow(key,o): // B1563: Lapitalu's trailer and cultivator where they were left // B933, B1395, B1572: the parked helicopters and planes and their pilots
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&typeof o.type==='string'&&Object.hasOwn(vehicles,o.type)&&
-      (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.mupo===undefined||o.mupo===true)&&(o.crush===undefined||validCrush(o.crush))&&(o.slid===undefined||validSlid(o.slid,o))&&(o.fell===undefined||validFell(o.fell,o))&&(o.glass===undefined||validGlass(o.glass))&&(o.lamps===undefined||validLamps(o.lamps))&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&
+      (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.doors===undefined||o.doors===true)&&(o.mupo===undefined||o.mupo===true)&&(o.crush===undefined||validCrush(o.crush))&&(o.slid===undefined||validSlid(o.slid,o))&&(o.fell===undefined||validFell(o.fell,o))&&(o.glass===undefined||validGlass(o.glass))&&(o.lamps===undefined||validLamps(o.lamps))&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&
       (o.rubber===undefined||known(o.rubber))&&(o.fitted===undefined||Number.isFinite(o.fitted))&&(o.song===undefined||Number.isFinite(o.song))&& // B2291
       (o.charge===undefined||Number.isFinite(o.charge)&&o.charge>=0&&o.charge<=1)&&(o.parked===undefined||Number.isFinite(o.parked))&&(o.deck===undefined||validDeck(o.deck))&&Number.isFinite(o.a))) // B1512: on a ferry's deck // B1028: scooter battery
   if(room==='arena')return (v.scores===undefined||Array.isArray(v.scores)&&v.scores.length===2&&v.scores.every(Number.isSafeInteger))&&

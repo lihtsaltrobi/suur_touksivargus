@@ -55,6 +55,7 @@ export const acts={
   shoplifting:row(-24,-12,12,-18,0,.1,21,'varastasid poest'),smuggling:row(-28,-4,16,-4,4,.2,21,'jäid salakaubaga vahele'),robbery:row(-36,-34,24,-10,14,.2,40,'röövisid'),
   speeding:row(-20,-8,2,0,2,.06,10,'kihutasid'),cropTheft:row(-12,-26,6,-6,0,.12,21,'varastasid naabri peenralt'),crash:row(-8,-12,0,-4,2,.04,10,'tegid avariisid'),vandalism:row(-18,-22,4,-4,2,.06,14,'lõhkusid asju'),
   redLight:row(-14,-6,0,0,0,.06,10,'sõitsid punasega'),resist:row(-30,-4,18,-4,10,.15,21,'hakkasid politseile vastu'),ram:row(-36,-10,18,-4,14,.15,28,'rammisid politseid'),hijack:row(-40,-36,20,-14,34,.4,60,'viisid lennuki ära'),
+  bus:row(-38,-28,22,-12,16,.25,30,'viisid liinibussi ära'), // B2443
   // What follows
   arrest:row(-18,-6,10,-10,6,.12,28,'istusid kinni'),surrender:row(14,6,-8,0,0,.12,21,'andsid end politseile üles'),fine:row(-8,-2,0,-2,0,.08,14,'said trahvi'),'gift-send':row(0,22,0,2,2,.08,21,'tegid kingitusi'),
   'business-buy':row(2,4,0,16,4,.3,60,'ostsid firma'),

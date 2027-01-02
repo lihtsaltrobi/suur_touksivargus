@@ -3,6 +3,8 @@
 import {T,group} from './art.js'
 import {soft} from './coach-cabin.js'
 import {interior} from './bus-cabin-rules.js'
+import {partsOf,coats,skins} from './car-people-rules.js'
+import {driverOf} from './bus-take-rules.js'
 
 const cube=new T.BoxGeometry(1,1,1),tube=new T.CylinderGeometry(.5,.5,1,10),ring=new T.TorusGeometry(.46,.04,6,24),card=new T.PlaneGeometry(1,1)
 const P=new T.Vector3(),N=new T.Vector3(),K=new T.Color(),turn=new T.Matrix3()
@@ -39,6 +41,7 @@ function weave(){
 }
 // The inside of vehicle v (cabin c), one group per section. Returns the groups and how to light and label them.
 export function furnish(v,c){
+  const face=partsOf(driverOf(v.id).n),who={skin:skins[face.skin],coat:coats[face.coat]}
   const groups=[],shaded=[],screens=[],F=c.floor,C=c.ceil
   const e=document.createElement('canvas');e.width=512;e.height=128
   const show=new T.CanvasTexture(e);show.colorSpace=T.SRGBColorSpace;show.anisotropy=4
@@ -52,7 +55,7 @@ export function furnish(v,c){
   shaded.push(mat.hard,mat.cloth)
   for(let i=0;i<c.n;i++){
     const g=group(v.parts[i]),heaps={}
-    for(const q of interior(c,i)){
+    for(const q of interior(c,i,who)){
       const m=new T.Matrix4().compose(P.set(q.x,q.y,q.z),new T.Quaternion().setFromEuler(new T.Euler(q.rx||0,q.ry||0,q.rz||0,'YXZ')),q.s==='soft'?new T.Vector3(1,1,1):new T.Vector3(q.w,q.h,q.s==='card'?1:q.d))
       put(heaps[q.m]??=heap(),shape(q),m,q.c,F,C,q.m!=='hard'&&q.m!=='cloth')
     }

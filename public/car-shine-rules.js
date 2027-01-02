@@ -90,6 +90,8 @@ export const CABIN={step:.05,along:.1,ahead:6.3,wide:.5,near:16,far:30,through:.
 export const DRIVER={flag:32768,near:32,far:55,side:1.16,desk:.34,at:{back:.62,high:1.72,belt:.5},
   head:[.105,.14,.12],body:[.25,.36,.17],arm:[.075,.09,.25],night:.32,
   colour:{skin:[.78,.52,.36],hair:[.03,.022,.018],coat:[.022,.055,.15],seat:[.03,.032,.04],desk:[.028,.03,.036],wall:[.15,.158,.166],door:[.045,.06,.07],lamp:[1,.78,.46]}}
+// B2443: seatBox: a small cab of an ordinary driver, whom their own number says (car-people-rules.js); cabBox: a tram's with its desk.
+export const seatBox=q=>{const [a,b]=cabBox(q);return [a,b-DRIVER.flag]}
 export const cabBox=({belt,top,front,back})=>{
   const [low,high]=[belt,top].map(v=>Math.round(v/CABIN.step)),[from,to]=[front,back].map(v=>Math.round((v+CABIN.ahead)/CABIN.along))
   return [low+64*high,from+128*to+DRIVER.flag]

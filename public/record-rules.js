@@ -13,7 +13,7 @@ const level=(book,k,now)=>{const e=book[k];return e?habit(book,k,e[1]+Math.max(0
 const row=(w,fine,hurt=false)=>({w,fine,hurt})
 export const cases={
   shooting:row(1,420,true),assault:row(.8,320,true),explosion:row(1.3,600,true),arson:row(1.2,560,true),robbery:row(1.4,620,true),
-  resist:row(.8,300,true),ram:row(1,380,true),hijack:row(2,900,true),pedestrian:row(.9,360),theft:row(1,340),burglary:row(1.1,380),
+  resist:row(.8,300,true),ram:row(1,380,true),hijack:row(2,900,true),bus:row(1.2,520),pedestrian:row(.9,360),theft:row(1,340),burglary:row(1.1,380),
   shoplifting:row(.8,220),smuggling:row(.8,260),cropTheft:row(.4,120),vandalism:row(.4,140),crash:row(.2,80),speeding:row(.2,90),redLight:row(.15,70)
 }
 export const kinds=Object.keys(cases)

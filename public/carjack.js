@@ -2,7 +2,7 @@
 // writes jack:<the car's id> into the city's state (one wins), and from then on every page shows the same by the shared clock: the car is held
 // where it stops, its doors open, the people in it (car-people-rules.js: the ones seen behind the glass) get out by them and then do what
 // people do. The record goes when the car becomes the player's (rides.js steal) or when it is broken off, and then everybody gets back in.
-import {T,group,dispose,figure,hinge} from './art.js'
+import {T,group,box,dispose,figure,hinge} from './art.js'
 import {doorFor,carDoor} from './acts.js'
 import {cabPaint} from './bolt-rules.js'
 import {peopleOf,personOf,glassOf,codeOf,seatsOf,temper} from './car-people-rules.js'
@@ -214,8 +214,9 @@ function close_(s){
 
 // ---- On their feet.
 // Off the street on the side they got out at, and along it from there.
-function spots(o,q,side){
-  const ux=Math.cos(o.a)*side,uz=-Math.sin(o.a)*side,fx=Math.sin(o.a),fz=Math.cos(o.a),y=town.height(q.x,q.z)
+// dir: along it to its back (1) or its front.
+export function spots(o,q,side,dir=1){
+  const ux=Math.cos(o.a)*side,uz=-Math.sin(o.a)*side,fx=Math.sin(o.a)*dir,fz=Math.cos(o.a)*dir,y=town.height(q.x,q.z)
   const open=(x,z)=>!blocked(x,z,town.height(x,z,y),.35)
   let kerb={x:q.x+ux*1.2,z:q.z+uz*1.2}
   for(let r=1;r<=16;r+=.5){const x=q.x+ux*r,z=q.z+uz*r;if(!open(x,z))break;kerb={x,z};if(!town.onRoad(x,z)){const X=x+ux*.6,Z=z+uz*.6;if(open(X,Z))kerb={x:X,z:Z};break}}
@@ -223,13 +224,19 @@ function spots(o,q,side){
   return {kerb,away:go(17),off:go(60)}
 }
 const names={cabbie:'Taksojuht',trucker:'Veokijuht',driver:'Autojuht',fare:'Takso klient',rider:'Kaassõitja'}
+// B2443: a figure on its own feet, who does `steps` (carjack-rules.js act()) round what stands at car {x,z,a} of that size: the people of a bus too
+// (bus-take.js). ride: the key of what is driven away, when it is no car of the traffic; says(what they do, m): what they say then.
+export function walkOff(f,{id,ride,car,size,q,steps,name,lines,says}){
+  const clock=now()/1000,m={x:f.position.x,z:f.position.z,a:f.rotation.y,i:0,since:0,steps,clock,began:clock,id,ride,car,size,q,f,says,said:''}
+  f.userData.taken=true;stand(f)
+  if(!q.folk)folk(f,{name,lines,hit:(kind,from)=>struck(f,q,kind,from)})
+  q.folk=true;crowd.add(m);waking();return m
+}
 function free(s,q,clock){
   const f=q.fig,at={x:f.position.x,z:f.position.z},{kerb,away,off}=spots(s.o,at,q.side)
   const car={x:s.o.x,z:s.o.z,a:s.o.a}
-  const m={...at,a:f.rotation.y,i:0,since:0,steps:R.story(q.mood,{at,car,size:s.size,kerb,away,off,first:q.seat==='driver'}),clock,began:clock,id:s.o.id,car,size:s.size,q,f,said:''}
-  f.userData.taken=true;stand(f)
-  if(!q.folk)folk(f,{name:names[q.role]||'Autojuht',lines:[said(q.role==='fare'?'fare':'angry',q.n),said('gone',q.n)],hit:(kind,from)=>struck(f,q,kind,from)})
-  q.folk=true;q.state='free';crowd.add(m);waking()
+  const m=walkOff(f,{id:s.o.id,car,size:s.size,q,steps:R.story(q.mood,{at,car,size:s.size,kerb,away,off,first:q.seat==='driver'}),name:names[q.role]||'Autojuht',lines:[said(q.role==='fare'?'fare':'angry',q.n),said('gone',q.n)]})
+  q.state='free'
   if(s.o.v>R.FALL&&q.pulled&&q.mood!=='holds')knockDown(f,{how:'blow',stay:.9,way:f.rotation.y})
   return m
 }
@@ -360,7 +367,7 @@ function live(m,clock){
   if(!f.parent){crowd.delete(m);return}
   if(isDown(f)){m.clock=clock;return}
   // Where the car is now: where it stood, or under way with whoever took it.
-  const v=net.state[rideKey(m.id)],by=v&&(v.owner===net.id?p:w.others.find(o=>o.id===v.owner))
+  const v=net.state[m.ride||rideKey(m.id)],by=v&&(v.owner===net.id?p:w.others.find(o=>o.id===v.owner))
   const at=by?.ride?{x:by.x,z:by.z,a:by.a}:v||m.car;m.gone=m.gone||Math.hypot(at.x-m.car.x,at.z-m.car.z)>1.2
   // The way round it is round where it stands now: in the player's hands it settles a little.
   const car=!m.gone&&Number.isFinite(at.a)?{x:at.x,z:at.z,a:at.a}:m.car
@@ -370,17 +377,21 @@ function live(m,clock){
   if(did)m.did=did
   f.position.set(m.x,ground(m.x,m.z,f.position.y),m.z)
   did=m.did
-  if(did&&!did.speed&&['fist','plead','hands','despair'].includes(did.do)){const want=headingTo(m,at);m.a+=Math.atan2(Math.sin(want-m.a),Math.cos(want-m.a))*.15}
+  if(did&&!did.speed&&['fist','plead','hands','despair','film','scold'].includes(did.do)){const want=headingTo(m,at);m.a+=Math.atan2(Math.sin(want-m.a),Math.cos(want-m.a))*.15}
   f.rotation.y=m.a;stepNpc(f,clock);pose(f.userData.joints,did,clock,m)
   if(did&&m.said!==m.i+did.do){
     m.said=m.i+did.do
-    if(did.do==='phone')say(q,'call',clock);else if(did.do==='fist')say(q,m.gone?'gone':q.role==='cabbie'||q.role==='trucker'?q.role:'angry',clock,m.i);else if(did.do==='plead')say(q,'pleading',clock);else if(did.do==='hands')say(q,'scared',clock,1)
+    if(m.says){const kind=m.says(did,m);if(kind)say(q,kind,clock,m.i)}
+    else if(did.do==='phone')say(q,'call',clock);else if(did.do==='fist')say(q,m.gone?'gone':q.role==='cabbie'||q.role==='trucker'?q.role:'angry',clock,m.i);else if(did.do==='plead')say(q,'pleading',clock);else if(did.do==='hands')say(q,'scared',clock,1)
   }
   if(did?.do==='thump'&&Math.floor(clock*3.2)!==m.beat){m.beat=Math.floor(clock*3.2);if(distance(f.position)<30)sound.thud(1)}
   const far=distance(f.position)
   if(far>140||did?.done&&(!town.seen(f.position)||clock-m.began>150)||clock-m.began>240){dispose(f);crowd.delete(m)}
 }
+// The phone somebody films with.
+function held(arm){if(!arm.userData.phone){const g=arm.userData.phone=group(arm,0,-.3,0);box(g,0x1a1f28,0,0,-.04,.085,.17,.018)}arm.userData.phone.visible=true}
 function pose(j,did,t,m){
+  if(did?.do!=='film'){const q=j.forearms[1].userData.phone;if(q)q.visible=false}
   const {body,arms,forearms}=j,k=did?.do,both=(x,z,bend)=>{for(let i=0;i<2;i++){arms[i].rotation.set(x,0,(i?1:-1)*z);forearms[i].rotation.set(bend,0,0)}}
   if(!did)return
   if(k==='stumble'){const u=Math.min(1,(did.age||0)/.55);body.rotation.x=-.5*Math.sin(Math.PI*u);hinge(body);both(.5,.9,.5)}
@@ -389,6 +400,8 @@ function pose(j,did,t,m){
   else if(k==='plead'){both(1.15+.08*Math.sin(t*5),-.18,.75);body.rotation.x=-.16;hinge(body)}
   else if(k==='despair'){both(2.35,.5,2.2);body.rotation.x=-.12;hinge(body)}
   else if(k==='thump'){both(1.35+.4*Math.sin(t*20),.05,.3);body.rotation.x=-.25;hinge(body)}
+  else if(k==='film'){arms[1].rotation.set(1.28,0,-.12);forearms[1].rotation.set(.55,0,0);held(forearms[1])}
+  else if(k==='scold'){arms[0].rotation.set(.25,0,-.5);forearms[0].rotation.set(1.3,0,0);arms[1].rotation.set(1.25+.1*Math.sin(t*7),0,.1);forearms[1].rotation.set(.9+.45*Math.sin(t*7),0,0);body.rotation.x=-.14;hinge(body)}
   else if(k==='phone'){arms[1].rotation.set(.3,0,.2);forearms[1].rotation.set(2.35,0,0)}
 }
 

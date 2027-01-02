@@ -116,6 +116,7 @@ import {replaces} from './landmark-rules.js'
 import {onRoad} from './roadway.js'
 import {planning} from './underpass-rules.js'
 import './trucks-art.js'
+import './bus-ride-art.js' // B2443
 import './cycle-art.js'
 // B986: geometry helpers, the clear-ground registries, the streets and the office live in their own modules;
 // every importer keeps importing them from here.

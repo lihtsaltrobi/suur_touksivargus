@@ -381,6 +381,8 @@ function plainCar(o,color){
   box(o,0x166ce6,-.21,.579,2.252,.057,.12,.021)
   for(let i=-3;i<=3;i++)box(o,ink,i*.047+.025,.574,2.251,.027,.059,.009)
 }
+// B2443: what such a body wears that is no part of its one mesh, {type: o => …}: the board of a bus.
+export const dressed={}
 function model(g,type,color,kind=type){
   const o=group(g)
   // B1822: made in Blender, the scooter always in its green, the motorbike in its red; the hand-built one below stands in.
@@ -501,7 +503,7 @@ function model(g,type,color,kind=type){
     const there=need(type)||raw,key=type+color+(there?'':'~')
     if(raw||!models.has(key))bodies[type](o,color)
     baked(o,key,kind,color)
-    if(!raw){const m=o.children[0];m.geometry.userData.body=type;if(!there)onceIn(type,()=>fitting(o,m,type,color))}
+    if(!raw){const m=o.children[0];m.geometry.userData.body=type;if(!there)onceIn(type,()=>fitting(o,m,type,color));dressed[type]?.(o)}
     return o
   }else{
     const key='car'+color

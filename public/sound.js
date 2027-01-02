@@ -34,6 +34,7 @@ export const profiles={
   Rig:{wave:'sawtooth',twin:.5,idle:25,top:76,gears:6,cutoff:360,quiet:.12,loud:.25},
   Timber:{wave:'sawtooth',twin:.5,idle:25,top:80,gears:6,cutoff:370,quiet:.12,loud:.25},
   BinLorry:{wave:'sawtooth',twin:.5,idle:27,top:84,gears:6,cutoff:375,quiet:.12,loud:.24},
+  Bus:{wave:'sawtooth',twin:.5,idle:28,top:86,gears:6,cutoff:380,quiet:.11,loud:.22},Troll:{wave:'triangle',twin:1.004,idle:70,top:240,gears:1,cutoff:620,q:.7,quiet:.01,loud:.06,electric:1}, // B2443
   Dozer:{wave:'square',twin:.5,idle:27,top:58,gears:2,cutoff:340,quiet:.13,loud:.24},
   Tank:{wave:'sawtooth',twin:.5,idle:22,top:60,gears:4,cutoff:300,quiet:.15,loud:.27}, // B1572
   Tractor:{wave:'square',twin:.5,idle:24,top:52,gears:4,cutoff:320,quiet:.13,loud:.24} // B1563: a slow diesel

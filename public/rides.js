@@ -79,6 +79,8 @@ import {walk,doorOut} from './buswalk.js'
 import {sharedList,tileList,around as nearList,above} from './shared-list.js' // B1732
 import {onDismount,getOut} from './dismount.js'
 import {exitSpot} from './exit-rules.js'
+import {busRide} from './bus-ride-art.js'
+import {doorsOf} from './acts.js'
 import {charged,drain,power,label,LOW,isCar,hasBattery} from './battery-rules.js'
 import {body} from './car-bodies.js'
 import {lain,wheelsDown} from './meet-rules.js' // B2331
@@ -165,6 +167,7 @@ export function objects(){
         ride.broken=(v.glass||0)*16+(v.lamps||0);ride.glass=v.glass||0;ride.wear=v.wear||0;ride.crush=String(v.crush||'');ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
       }
       const o=parked.get(v.id)
+      if(v.type==='Bus'||v.type==='Troll')busRide(o,v.doors) // B2443
       // B1982: one that stands where it stood needs no asking for the ground under each wheel; looked at anew once a second.
       const rests=!depth&&!v.deck&&!v.slid&&!v.fell&&!shoving.has(v.id)&&!falling.has(v.id)
       if(rests&&stays(o.stood,v,town.ground,G.indoor,G.elapsed)){if(cycleParts[v.type])thin(o,o.position.distanceTo(camera.position));return}
@@ -399,11 +402,11 @@ export function carry(v,dt=0){
 }
 let sinking=false,trip
 // The vehicle the player drives as it is left standing in the room state.
-export const entryOf=()=>({type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,...p.crush&&{crush:p.crush},...p.glass&&{glass:p.glass},...p.lamps&&{lamps:p.lamps},tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.mupo&&{mupo:true},...p.dirt&&{dirt:p.dirt},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}})
+export const entryOf=()=>({type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,...p.crush&&{crush:p.crush},...p.glass&&{glass:p.glass},...p.lamps&&{lamps:p.lamps},tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.mupo&&{mupo:true},...p.dirt&&{dirt:p.dirt},...p.doors&&{doors:true},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}})
 // The player no longer drives it.
 export function unseat(){
   sinking=false;trip=null
-  p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.slip=p.side=p.yaw=p.skid=p.rpm=p.ax=p.shift=p.wobble=p.shimmy=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps
+  p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.slip=p.side=p.yaw=p.skid=p.rpm=p.ax=p.shift=p.wobble=p.shimmy=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps;delete p.doors
 }
 export function dismount(crash=false,water=false,came=0){
   if(cab.riding)return cab.leave()
@@ -426,7 +429,9 @@ export function dismount(crash=false,water=false,came=0){
     unseat()
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left. B1152: with a wall on both sides one climbs out behind or in front.
-    const spot=exitSpot(p,beside(v.type),(hulls[v.type]?.size[1]||1.6)/2+.6,(x,z)=>!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)&&!G.props.some(b=>b.rail&&inside(b,x,z)&&b.h>p.y+.3),enclosed(v.type)?-1:1)
+    // B2443: out of a bus by its front door.
+    const own=doorsOf(v.type).own,from=own?{x:p.x-Math.sin(p.a)*4.61,z:p.z-Math.cos(p.a)*4.61,a:p.a}:p
+    const spot=exitSpot(from,beside(v.type),(hulls[v.type]?.size[1]||1.6)/2+.6+(own?4.61:0),(x,z)=>!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)&&!G.props.some(b=>b.rail&&inside(b,x,z)&&b.h>p.y+.3),enclosed(v.type)&&!own?-1:1)
     if(spot){p.x=spot.x;p.z=spot.z}
     if(crash)G.push=fling(p,p.fall=net.now(),G.walls.concat(G.props))||G.push
   }
@@ -513,7 +518,8 @@ let nextReport=0,seenHit=0 // B1148: the physics hit last turned into a dent
 function use(metres){
   const car=isCar(p.ride);p.charge??=charged({id:G.rideId},0) // B2131: one out of the traffic or the shop comes with what it has
   const before=p.charge
-  p.charge=drain(before,metres,p.ride);p.power=power(p.charge)
+  p.charge=drain(before,metres,p.ride);p.power=power(p.charge,p.ride)
+  if(p.ride==='Troll'){if(before>.34&&p.charge<=.34)toast('Trolli aku peab veel 100 m');if(before>0&&p.charge<=0)toast('Trolli aku on tühi · ilma traatideta see edasi ei sõida');return} // B2443
   if(before>LOW&&p.charge<=LOW)toast((car?'Auto':'Tõuksi')+' aku on tühjenemas · '+label(p.charge))
   if(before>0&&p.charge<=0)toast(car?'Auto aku on tühi · sõidab vaevu. Jäta seisma, siis laeb':'Tõuksi aku on tühi · tõuka jalaga või jäta laadima')
 }
@@ -773,7 +779,7 @@ export function getIn(v){
   net.change({['ride:'+v.id]:{...v,slid:undefined,fell:undefined,owner:net.id}},()=>{
     trip=v.type==='Bolt'?carefulTrip():null
     p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,glass:v.glass||0,lamps:v.lamps||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
-    if(hasBattery(v.type)){p.charge=charged(v,net.now());p.power=power(p.charge)}
+    if(hasBattery(v.type)){p.charge=charged(v,net.now());p.power=power(p.charge,v.type)}
   },()=>toast('Keegi jõudis ette'))
 }
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.

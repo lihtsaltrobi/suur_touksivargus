@@ -1,6 +1,9 @@
 import {T,box,cyl,group,sign,bake,form,dispose,wheel,ink,white} from './art.js'
 import {lines,point,pose,running,vehicleId,parseId,laneSide,doorsOpen,fleetFor,passes} from './transit.js'
 import {tripAt} from './transit-late.js' // B2238
+import {driverOf} from './bus-take-rules.js' // B2443
+import {codeOf,SEATS} from './car-people-rules.js'
+import {seatPeople} from './car-shine.js'
 import {ghost} from './hung.js'
 import {G,camera} from './game.js'
 import {post,slab,toWorld} from './props-rules.js'
@@ -181,6 +184,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
     for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,body,r.ref,r.to,i===0,i===k.sections-1))
     const v={id:vehicleId(r,dep),seat:made++,dep,kind:r.mode,body,made:models.count,r,k,g,parts,d:0,speed:0,wait:0,next:0,x:0,z:0,a:0,y:0,pieces:[]}
     if(r.mode===2)v.poles=poles(parts[0])
+    if(r.mode<3)seatPeople(parts[0],codeOf(driverOf(v.id).n,SEATS.driver)) // B2443: who drives it is seen through the windscreen
     live.push(v)
     return v
   }
@@ -255,7 +259,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
     if(!k.rail)v.boxes.push(...claimBoxes(v.claim))
     k.update?.(v)
     // B1543: the doors stand open from a moment after it stops until a moment before it pulls away (transit.js).
-    const open=!k.rail&&!v.r.jolts?.[v.next-1]&&doorsOpen(v.r,v)
+    const open=!k.rail&&(!!v.opened||!v.r.jolts?.[v.next-1]&&doorsOpen(v.r,v)) // B2443: opened: its people get out of it here
     if(open!==!!v.open){v.open=open;for(const o of v.parts)o.userData.doors?.(open,true)}
     if(v.poles&&v.checked!==Math.round(v.d/6)){
       v.checked=Math.round(v.d/6)

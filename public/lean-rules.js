@@ -3,7 +3,7 @@
 import {table} from './car-types.js'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 // How soft each body stands: a van sways most, the sports car least.
-export const soft={...table(c=>c.soft),Van:1.5,Truck:.8,Rig:.6,Timber:.7,BinLorry:.7,Dozer:.2,Tank:.12,Tractor:.7,Hatch:1,Touring:1.1,Patrol:1,Mupo:1}
+export const soft={...table(c=>c.soft),Van:1.5,Truck:.8,Rig:.6,Timber:.7,BinLorry:.7,Bus:1.3,Troll:1.2,Dozer:.2,Tank:.12,Tractor:.7,Hatch:1,Touring:1.1,Patrol:1,Mupo:1}
 const GAIN=60
 export const fresh=(x,z,a)=>({x,z,a,v:null,lat:0,long:0,roll:0,pitch:0,dr:0,dp:0,y:null,vy:0,h:0,dh:0})
 const turn=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))

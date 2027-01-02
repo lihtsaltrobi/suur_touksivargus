@@ -24,6 +24,7 @@ export const spots={
   Bolt:{front:[0,1.373,-.53],rear:[0,.3,.76]},
   Kick:{front:[0,1.075,-.44],rear:[0,.2,.58]}, // B1822: a courier's own
   // Buses, trams and the coach, whose ends are separate sections.
+  Bus:{front:[1.07,.73,-5.83],rear:[1.15,.8,5.96]},Troll:{front:[1.07,.73,-5.83],rear:[1.15,.8,5.96]}, // B2443
   bus:{front:[1.07,.73,-5.83],rear:[1.15,.8,5.96]},long:{front:[1.07,.73,-4.23],rear:[1.15,.8,4.36]}, // B2410: on the glass of their models (tests/lamp-lens.test.mjs)
   tram:{front:[.85,.85,-4.62],rear:[.89,.95,4.6]},old:{front:[.745,.83,-4.41],rear:[.69,1.04,4.45]},
   coach:{front:[.8,.855,.1],rear:[1.1,1.4,-.15]}, // from its ends: 6.8 m before and behind its middle (lamps.js half)

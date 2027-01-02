@@ -17,7 +17,7 @@ export const late={
     tidy(now/1000)
     if(o.ask)return void w.send(s,{late:[...lates].map(([id,e])=>told(id,e))})
     const id=parseId(o.id),r=id&&Number.isSafeInteger(o.t)?w.line(id.index):null
-    if(!r)return
+    if(!r||w.room?.('city').values['bus:'+o.id]?.taken)return // B2443: somebody has driven off with it
     const t=Math.max(now-LAG,Math.min(now,o.t)),was=lates.get(o.id),q=trip(r,ownTime(r,id.k,t/1000))
     if(!q)return
     const at=point(r,q.d);if(Math.hypot(at.x-p.x,at.z-p.z)>NEAR)return

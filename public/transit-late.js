@@ -87,6 +87,10 @@ export const wire=({t,lag,rate,stop,until,hard,past,to,car})=>({t,lag,rate,stop,
 // ---- Which vehicles are late now, by id. Empty nearly always, so whoever asks for a vehicle on time pays nothing.
 export const lates=new Map()
 export const lateOf=(r,k)=>lates.size?lates.get(vehicleId(r,k)):undefined
+// B2443: the departures somebody has driven off with (bus-take-rules.js), by id: they are on no trip any more, for nobody.
+export const gones=new Set()
+export const isGone=(r,k)=>gones.size>0&&gones.has(vehicleId(r,k))
+export function goners(ids){if(gones.size||ids.length){gones.clear();for(const id of ids)gones.add(id)}}
 // eased: s of the shared clock now, for a page that shows the vehicle: it goes over to the new place, it does not jump there.
 export function put(r,k,s,eased){
   const id=vehicleId(r,k),old=lates.get(id),e=follow(r,k,s)
@@ -102,6 +106,7 @@ export function tidy(now){for(const [id,e] of lates)if(now>e.done+1||!trip(e.r,o
 export const ownTime=(r,k,now)=>{const e=lateOf(r,k);return e?shown(e,now):now-start(r,k)}
 // trip() of departure k at server time now, late or not. stay: how long it stands at this stop, where that is not the timetable's.
 export function tripAt(r,k,now){
+  if(isGone(r,k))return null
   const e=lateOf(r,k)
   if(!e){const s=trip(r,now-start(r,k));if(s){s.stay=undefined;s.held=false}return s}
   const s=trip(r,shown(e,now));if(!s)return s

@@ -22,7 +22,7 @@ export const styles={
 // Every other vehicle that has lamps, by lamp-rules.js' name: an old tram shines with bulbs behind fluted glass, a new one with light diodes.
 export const otherStyles={Truck:'clear',TruckTeal:'projector',Rig:'projector',Timber:'clear',BinLorry:'ribbed',FireEngine:'cells',Dozer:'ribbed',Tank:'sealed',Tractor:'sealed',
   Moto:'halo',Sidecar:'sealed',Quad:'ribbed',Bike:'small',Cargo:'small',Bolt:'small',Kick:'small',Solo:'bar',
-  bus:'projector',long:'clear',tram:'cells',old:'sealed',coach:'halo',flirt:'cells',skoda:'projector'}
+  bus:'projector',Bus:'projector',Troll:'projector',long:'clear',tram:'cells',old:'sealed',coach:'halo',flirt:'cells',skoda:'projector'}
 // Bodies that are no row of car-types.js, and those that wear another's body.
 const others={Hatch:'clear',Touring:'projector',Van:'clear',Patrol:'projector'},wears={PatrolVan:'Van',Mupo:'Patrol'}
 export const styleOf=Object.assign(Object.fromEntries(cars.map(c=>[c.type,c.light||'clear'])),others,otherStyles)

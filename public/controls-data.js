@@ -45,6 +45,7 @@ export const bindings=[
   {keys:['KeyU'],short:'turbo',group:S,where:'Turbo 62 boksis',text:'Osta autole 35% kiirem kiirendus €75 eest.'},
   {keys:['KeyU'],group:S,where:'oma autoga Jasperi boksis',text:'Vaheta rehvid: suve-, talve- või kruusarehv, komplekt alates €60.'}, // B2291
   {keys:['KeyY'],short:'lugu',group:S,where:'autos pärast rehvivahetust',text:'Lugu autos sisse või välja; valik jääb meelde. Seda kuulevad ka teised läheduses.'},
+  {keys:['KeyL'],short:'uksed',group:S,where:'liinibussi või trolli roolis',text:'Ava või sulge bussi uksed, kui see seisab.'}, // B2443
   {keys:['KeyL'],short:'takso',group:S,where:'varastatud Taksos',text:'Alusta või lõpeta taksotööd: peata lehvitava jalakäija juures ja vii ta kollase nööpnõela juurde.'},
   {keys:['KeyE'],group:S,where:'peatuses',text:'Mine bussi, trolli või trammi peale ja vali, kus maha minna. Sõidu ajal avab E peatuste, kiirkerimise ja väljumise valikud.'},
   {keys:['KeyT'],group:S,where:'bussis',text:'Vali sihtpeatus uuesti.'},
