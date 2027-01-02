@@ -71,6 +71,7 @@ function play(v,m,me,mates,now,foes,of){
     for(const q of v.talk||[]){const w=String(q.n).split(':');if(w[0]==='guests'&&w[2]==='slips')clues.bad.add(+w[1])}
     const open=d.guests.map((g,i)=>({...g,i})).filter(g=>!s.out[g.i]),sure=open.find(g=>clues.bad.has(g.i)),t=pick.mask?open[0]:sure||open.filter(g=>!s.seen[g.i]).sort((a,b)=>gap(a,me)-gap(b,me))[0];if(!t)return {}
     if(gap(me,t)>1.9)return go(t,1.5)
+    const by=open.reduce((a,b)=>gap(b,me)<gap(a,me)?b:a);if(by!==t){const l=gap(by,t)||1;return go({x:t.x+(t.x-by.x)/l*1.2,z:t.z+(t.z-by.z)/l*1.2},.35)} // somebody else is nearer: round to the other side of who is meant
     return pick.mask&&s.heard[t.i]||sure?{act:say({do:'blame'},t.i)}:now<s.busy?{}:{act:say({do:s.heard[t.i]?'lift':'talk'},t.i)}
   }
   // The nearest one that stands, straight at it; the others go meanwhile.
