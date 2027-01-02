@@ -6,7 +6,8 @@ import {fit} from './goal-rules.js'
 import {distanceText} from './distance-rules.js'
 import {headingTo} from './facing.js'
 import {fare,graph,plan} from './taxi.js'
-import {group,cyl,figure,dispose} from './art.js'
+import {group,cyl,box,figure,dispose,litLevel,T} from './art.js'
+import {gestures} from './plea-rules.js'
 import {folk,isDown} from './folk.js'
 import {deed} from './game.js'
 import {payFor,perkLine} from './work-rules.js'
@@ -45,6 +46,35 @@ export function destination(nodes,x,z,r=Math.random,near=300,far=1500){
   return best
 }
 
+// B2446: the one who hails steps to the kerb: from x,z towards the nearest street, `back` metres short of where onRoad begins, `most` at the farthest.
+export function kerb(lines,onRoad,x,z,most=7,back=.45){
+  let d0=Infinity,ux=0,uz=0
+  for(const line of lines)for(let i=1;i<line.length;i++){
+    const [ax,az]=line[i-1],dx=line[i][0]-ax,dz=line[i][1]-az,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),u=ax+dx*f-x,v=az+dz*f-z,d=Math.hypot(u,v)
+    if(d<d0&&d>.01){d0=d;ux=u/d;uz=v/d}
+  }
+  for(let s=.25;s<=Math.min(most+back,d0);s+=.25)if(onRoad(x+ux*s,z+uz*s)){const go=Math.max(0,s-.25-back);return {x:x+ux*go,z:z+uz*go}}
+  return {x,z}
+}
+// An arm held up high and moved to and fro, over the pose the figure has; by night with a phone alight in the hand, which is seen from afar.
+// The phone: a bright screen on both sides, and a soft light about it on three discs, so that it is seen from everywhere and from far.
+let glass=null,shine=null
+function phoneLight(){
+  const pos=[],colour=[],index=[],put=(x,y,z,a)=>{pos.push(x,y,z);colour.push(.86,.95,1,a);return pos.length/3-1}
+  for(const z of [-.014,.014]){const a=put(-.042,-.085,z,1);put(.042,-.085,z,1);put(.042,.085,z,1);put(-.042,.085,z,1);index.push(a,a+1,a+2,a,a+2,a+3)}
+  for(let k=0;k<3;k++){const at=(u,v)=>k?k===1?[0,u,v]:[u,0,v]:[u,v,0],mid=put(0,0,0,.5),N=14;for(let i=0;i<N;i++){const a=i/N*Math.PI*2;put(...at(Math.sin(a)*.34,Math.cos(a)*.34),0)}for(let i=0;i<N;i++)index.push(mid,mid+1+i,mid+1+(i+1)%N)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colour,4));g.setIndex(index);g.computeVertexNormals()
+  return g
+}
+function hailing(actor,t,d){
+  const j=actor.userData.joints;if(!j?.arms)return
+  const q=gestures.wave(t);j.arms[1].rotation.set(q[0],q[1],q[2]);j.forearms[1].rotation.set(q[3],q[4],q[5])
+  const dark=litLevel.value>.25;let o=actor.userData.hailPhone
+  if(dark&&!o){o=actor.userData.hailPhone=group(j.forearms[1],0,-.43,-.03);box(o,0x1b1f24,0,0,0,.1,.19,.02);const m=new T.Mesh(glass||=phoneLight(),shine||=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false}));m.userData.model=glass;o.add(m)}
+  if(!o)return
+  o.visible=dark;o.children.at(-1).scale.setScalar(Math.max(1,Math.min(3.4,d/9))) // the farther, the larger: a phone's light at 60 m is a pixel
+}
+const calm=actor=>{const o=actor?.userData.hailPhone;if(o)o.visible=false}
 export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
   let phase='',who=null,spot=null,goal=null,metres=0,clock=0,started=0,wear=0,crashes=0,scan=0,waited=0,leaving=[]
   const marker=group(root),flag=group(root)
@@ -54,7 +84,7 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
   const gap=q=>Math.hypot(q.x-p.x,q.z-p.z)
   const walkers=()=>[...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>!o.mount)
   function release(show){
-    if(who){who.talking=false;who.still=null;if(show)who.actor.visible=true}
+    if(who){calm(who.actor);who.talking=false;who.still=null;if(show)who.actor.visible=true}
     who=spot=null;marker.visible=false
   }
   function stop(note){
@@ -67,7 +97,8 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
     const o=hailer(walkers().filter(o=>o.still==null&&!o.onRoad?.(o.actor.position.x,o.actor.position.z)),p.x,p.z)
     if(!o)return
     who=o;o.talking=true;o.still=o.clock?.()??null;o.pace=0;waited=0
-    const q=o.actor.position;spot={x:q.x,y:q.y,z:q.z}
+    const q=o.actor.position,near=[...town.tiles.values()].flatMap(t=>t.ways).filter(w=>w.width>=4).map(w=>w.line)
+    spot={x:q.x,y:q.y,z:q.z,to:kerb(near,(x,z)=>o.onRoad?.(x,z)??town.onRoad(x,z),q.x,q.z)}
     phase='hail';toast('Klient viipab · peatu tema kõrval')
   }
   function board(){
@@ -124,8 +155,11 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
         // The walker waits on the spot and waves, facing the taxi.
         const a=who.actor
         if(!a.visible||!walkers().includes(who)){release(false);phase='look';return ''}
-        a.position.set(spot.x,spot.y,spot.z);a.rotation.y=headingTo(spot,p)
-        a.userData.animate?.(clock,false,false,false)
+        const u=spot.to?spot.to.x-spot.x:0,v=spot.to?spot.to.z-spot.z:0,way=Math.hypot(u,v),walks=way>.05,k=Math.min(1,1.4*dt/(way||1))
+        if(walks){spot.x+=u*k;spot.z+=v*k;spot.y+=(town.height(spot.x,spot.z,spot.y)-spot.y)*Math.min(1,dt*8)}
+        a.position.set(spot.x,spot.y,spot.z);a.rotation.y=walks?headingTo(spot,spot.to):headingTo(spot,p)
+        a.userData.animate?.(clock,walks,false,false)
+        hailing(a,clock,gap(spot))
         marker.visible=true;marker.position.set(spot.x,spot.y+Math.sin(clock*4)*.12,spot.z)
         waited+=dt
         const d=gap(spot)
