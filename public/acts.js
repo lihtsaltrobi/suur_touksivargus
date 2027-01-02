@@ -12,6 +12,9 @@ import {dentLeaf} from './dents.js'
 import {crushShown} from './crush-rules.js'
 import {doorTone} from './car-wear-rules.js'
 import {doorSide} from './exit-rules.js'
+import {doorOn,foresee,ahead,hasDoors} from './car-doors.js'
+import {sitOf} from './car-pieces-rules.js'
+import {pane} from './glass-rules.js'
 
 // Short acted scenes: getting in and out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
@@ -44,12 +47,14 @@ export function toWorld(car,{x,z}){
 // Where the player is while getting in, in the car's frame: walk to the door,
 // open it, climb in and shut it. B2426: with a theft the door is open already and nobody sits there any more (carjack.js). B1153: heading (the player's, in the car's frame)
 // turns to the door over the first steps instead of at once.
+// B2449: one sees them in there while the door is open: they sit down on the seat (sit: 0-1, low: how far it is below their standing height) at
+// the wheel, which from the right-hand door is across the other one.
 const turned=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
-export function boarding(kind,age,start,side,seat,heading){
-  const walk=smooth(age,0,.3),inside=smooth(age,.4,.8)
+export function boarding(kind,age,start,side,seat,heading,low=.3){
+  const walk=smooth(age,0,.3),inside=smooth(age,.4,.72),over=side>0?smooth(age,.66,.9)*.87:0
   return {
-    x:mix(mix(start.x,side*1.5,walk),side*.45,inside),z:mix(start.z,seat,walk),y:-.3*inside,
-    turn:mix(side*Math.PI/2+(Number.isFinite(heading)?turned(heading-side*Math.PI/2)*(1-smooth(age,0,.22)):0),0,inside),walking:age<.3,visible:age<.8,
+    x:mix(mix(start.x,side*1.5,walk),side*.45,inside)-over,z:mix(start.z,seat,walk),y:-low*inside,sit:smooth(age,.45,.75),
+    turn:mix(side*Math.PI/2+(Number.isFinite(heading)?turned(heading-side*Math.PI/2)*(1-smooth(age,0,.22)):0),0,inside),walking:age<.3,visible:age<.94,
     door:(kind==='steal'?1:smooth(age,.18,.4))*(1-smooth(age,.75,.95))
   }
 }
@@ -80,6 +85,19 @@ export const doorsOf=type=>doorOf(type) // B2343
 // B2426: of a vehicle as it rides, {ride, cab, patrol, mupo, color}: its body's own door, and its leaf on that side; d: other than the front one.
 export const doorFor=q=>doorOf(coachOf(q)||q.ride)
 export const carDoor=(parent,q,side,d)=>door(parent,q.ride,paintOf(q),side,coachOf(q),crushShown(q.crush,q.wear),q.old,d)
+// B2449: the same door where the car itself stands: o holds it (car-doors.js), q: as above and its broken glass. {swing(u), end()}. What has no body to cut gets the panel.
+export function doorAt(o,q,side,rear=null){
+  const own=doorOn(o,coachOf(q)||q.ride,doorFor(q),side,!!rear,(pane(q.glass,2)===2?1:0)+(pane(q.glass,3)===2?2:0))
+  if(own)return own
+  let leaf=null
+  return {swing(u){if(u>.002||leaf)(leaf??=carDoor(o,q,side,rear??undefined)).swing(u)},end(){if(leaf)dispose(leaf.g);leaf=null}}
+}
+export const soonOpen=(o,q)=>foresee(o,coachOf(q)||q.ride,doorFor(q))
+// Somebody sits: the legs before them, the hands at the wheel or on their knees.
+export function seated(f,u,hands=1.15){
+  const j=f.userData.joints
+  for(let i=0;i<2;i++){j.legs[i].rotation.x=mix(j.legs[i].rotation.x,1.45,u);j.shins[i].rotation.x=mix(j.shins[i].rotation.x,-1.15,u);j.arms[i].rotation.x=mix(j.arms[i].rotation.x,hands,u);j.forearms[i].rotation.x=mix(j.forearms[i].rotation.x,.35,u)}
+}
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 // B1616: bolt, the body of a ride-hailing taxi (B1820: or a police one, without a wordmark): its wordmark swings with the leaf and the opening covers the body's.
 // B1819: the opening of a classic taxi's covers its checks too.
@@ -109,19 +127,23 @@ function bend(o,lean){
   body.rotation.x=lean;body.position.z=-.91*Math.sin(lean);body.position.y+=.91*(1-Math.cos(lean))
 }
 
-// free(x,z,y): nothing stands there (B1152: one gets in by a door that has room).
-export function acting(world,free=()=>true){
+// free(x,z,y): nothing stands there (B1152: one gets in by a door that has room). standing(car): what the car somebody has just left stands there as.
+export function acting(world,free=()=>true,standing=()=>null){
   const extras=[],thefts=new Map();let wait=0
-  const extra=(o,at,until,run)=>extras.push({o,at,until,run})
+  const extra=(o,at,until,run,end)=>extras.push({o,at,until,run,end})
   // The shut door of a car that someone has just left.
   function closeDoor(car,side,now){
-    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,paintOf(car),side,coachOf(car),crushShown(car.crush,car.wear),car.old)
-    extra(g,now,now+lengths.exit,age=>leaf.swing(1-smooth(age,.3,.62)))
+    // B2449: its own one. The car stands there a moment after they are out of it: when the state has said so.
+    let on=null,leaf=null
+    extra(null,now,now+lengths.exit,age=>{
+      const o=standing(car);if(o!==on){leaf?.end();on=o;leaf=o&&doorAt(o,car,side)}
+      leaf?.swing(smooth(age,0,.1)*(1-smooth(age,.34,.62)))
+    },()=>leaf?.end())
   }
   function finish(o){
     const act=o.act
     if(!act)return
-    if(act.props)dispose(act.props)
+    act.door?.end();if(act.props)dispose(act.props)
     if(o.body&&act.rest)o.body.position.copy(act.rest)
     if(o.body&&act.rest&&act.kind!=='mount'){o.body.userData.joints.body.rotation.x=o.body.userData.joints.body.position.z=0}
     o.act=null
@@ -133,7 +155,7 @@ export function acting(world,free=()=>true){
     if(kind==='enter'||kind==='steal'){
       const from=toLocal(q,before),side=doorOf(q.ride).own?1:doorSide(from.x,side=>{const at=toWorld(q,{x:side*1.5,z:seatOf(q.ride)});return free(at.x,at.z,q.y)})
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o),heading:Number.isFinite(before.a)?before.a-q.a:undefined})
-      act.door=door(act.props,q.ride,paintOf(q),side,coachOf(q),crushShown(q.crush,q.wear),q.old)
+      act.door=doorAt(o,q,side);act.low=sitOf(doorFor(q))
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
     }else if(kind==='mount')act.from=toLocal(q,before)
     else if(kind==='exit'||kind==='dismount'){
@@ -148,14 +170,15 @@ export function acting(world,free=()=>true){
   function perform(o,q,age){
     const {kind,from}=o.act,u=clamp(age/lengths[kind])
     if(kind==='enter'||kind==='steal'){
-      const {side,seat,figure,heading}=o.act,b=boarding(kind,age,from,side,seat,heading)
+      const {side,seat,figure,heading}=o.act,b=boarding(kind,age,from,side,seat,heading,o.act.low)
       figure.visible=b.visible;o.act.door.swing(b.door)
       figure.position.set(b.x,b.y,b.z);figure.rotation.y=b.turn
       figure.userData.animate(age*1.3,b.walking)
       const {arms}=figure.userData.joints
       // Reach for the handle.
       if(!b.walking)arms[side>0?1:0].rotation.x=1.2*(1-smooth(age,.45,.7))
-      bend(figure,-.45*smooth(age,lengths[kind]-.5,lengths[kind]-.15))
+      // The head goes in under the roof, and then they lean back.
+      bend(figure,-.55*Math.sin(Math.PI*smooth(age,.36,.78))+.12*b.sit);if(b.sit>0)seated(figure,b.sit)
       return
     }
     if(!o.body)return
@@ -237,7 +260,7 @@ export function acting(world,free=()=>true){
     boarding:(o,now)=>now<wait&&now>wait-5||!!o?.act&&['enter','steal','mount'].includes(o.act.kind)&&now-o.act.at<lengths[o.act.kind],
     // Every frame, after the walking animation.
     play(o,q,now){
-      o.snap={x:q.x,y:q.y,z:q.z,a:q.a,ride:q.ride,color:q.color,old:q.old,cab:q.cab,carry:q.carry,room:q.room}
+      o.snap={x:q.x,y:q.y,z:q.z,a:q.a,ride:q.ride,color:q.color,old:q.old,cab:q.cab,patrol:q.patrol,mupo:q.mupo,glass:q.glass,carry:q.carry,room:q.room}
       if(o.act){
         const age=now-o.act.at
         if(age<lengths[o.act.kind]&&!(o.act.kind==='pet'&&(q.moving||q.ride)))perform(o,q,age)
@@ -251,10 +274,11 @@ export function acting(world,free=()=>true){
       extra(o,now,now+.4,age=>{o.scale.setScalar(Math.max(.001,scale*(1-smooth(age,0,.4))));o.rotation.y=turn+12*age})
     },
     update(now){
+      ahead() // B2449: the doors about to open
       for(let i=extras.length-1;i>=0;i--){
         const e=extras[i]
         if(now<e.until)e.run(now-e.at)
-        else{dispose(e.o);extras.splice(i,1)}
+        else{e.end?.();if(e.o)dispose(e.o);extras.splice(i,1)}
       }
     },
     get extras(){return extras.length}

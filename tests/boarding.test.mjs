@@ -30,5 +30,5 @@ test('B1153 the figure getting in starts facing where the player faced and turns
 test('B1153 camera-blend.js starts a boarding glide from the camera place in the world, acts.js passes the heading', () => {
   const c=read('camera-blend.js');assert.ok(c.includes('from.world=board?new T.Vector3(last.x,last.y,last.z).add(last.at):null;from.time=board?boardTime:time'))
   assert.ok(c.includes('if(from.world)mid.copy(from.world)')&&c.includes('t=Math.min(1,t+dt/from.time)'))
-  const a=read('acts.js');assert.ok(a.includes('heading:Number.isFinite(before.a)?before.a-q.a:undefined')&&a.includes('b=boarding(kind,age,from,side,seat,heading)'))
+  const a=read('acts.js');assert.ok(a.includes('heading:Number.isFinite(before.a)?before.a-q.a:undefined')&&a.includes('b=boarding(kind,age,from,side,seat,heading,o.act.low)'))
 })

@@ -28,7 +28,7 @@ function street({by=7}={}){
 }
 const figures=root=>root.children.filter(o=>o.visible&&o.userData.joints&&o.parent)
 // Of a car that is the player's already: whoever waits behind them until they are in.
-const seated=car=>car.stolen?(testObject().carjack.scenes.get(car.id)?.people.filter(q=>q.state==='in').length??0):[1,2,4,8].filter(b=>(car.actor.userData.people??0)>>8&b).length
+const seated=car=>car.stolen?(testObject().carjack.scenes.get(car.id)?.people.filter(q=>q.state==='in'&&!q.fig).length??0):[1,2,4,8].filter(b=>(car.actor.userData.people??0)>>8&b).length
 // A car whose driver is of that mood, with those seats taken.
 const ids=Array.from({length:4000},(_,i)=>'300,600,'+i)
 const pick=(q,mood,seats=['driver'])=>ids.find(id=>{const all=peopleOf({id,...q});return all.map(v=>v.seat).join()===seats.join()&&temper(id,all[0])===mood})

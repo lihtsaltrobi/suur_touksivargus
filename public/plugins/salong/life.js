@@ -8,7 +8,7 @@ import {order,about} from '../../tyre-rules.js'
 import {total,tyrePrice,trial} from '../../salon-rules.js'
 import {pick,choose,now as here} from '../../salon-state.js'
 import {treads} from '../../tyre-wheels.js'
-import {door,doorsOf,seatOf} from '../../acts.js'
+import {doorAt,soonOpen,doorsOf,seatOf} from '../../acts.js'
 import {need} from '../../sport-model.js'
 import {garage} from '../../garage-state.js'
 import {bubble} from '../../chats-bubble.js'
@@ -35,7 +35,7 @@ const one=list=>list[(talked+++(net.id||0))%list.length]
 // ---- The turntable.
 function show(){
   shown=pick.rev;if(car)dispose(car);if(plate)dispose(plate);shutDoor('own')
-  need(pick.type,true);car=vehicle(made.holder,pick.type,pick.color);car.position.y=TOP
+  need(pick.type,true);car=vehicle(made.holder,pick.type,pick.color);car.position.y=TOP;soonOpen(car,{ride:pick.type,color:pick.color})
   const t=treads(pick.type,pick.tyre);if(t)car.add(t)
   plate=group(w.root,table.x,0,-10.75);sign(plate,nameOf(),0,4.1,0,5.6,.8,'#22262e','#ffffff')
   sign(plate,euro(sum())+(pick.tyre?' · '+about(pick.tyre).name.toLowerCase()+'idega':''),0,3.42,0,5.6,.56,'#22262e','#f2c94c')
@@ -48,10 +48,11 @@ const cars=()=>[onTable(),...stages.map((q,i)=>({...q,id:'s'+i,y:DECK}))]
 // ---- Doors that open as one comes to them, and the seat.
 function leaf(q){
   let d=doors.get(q.id)
-  if(!d){const g=group(w.root,q.x,q.y,q.z,q.a);d={g,u:0,...door(g,q.type,q.color,-1),key:q.type+q.color};d.root=g;doors.set(q.id,d)}
-  d.root.rotation.y=q.a;return d
+  // B2449: the car's own.
+  if(!d){const o=q.id==='own'?car:made.cars[+q.id.slice(1)];d={u:0,...doorAt(o,{ride:q.type,color:q.color},-1)};doors.set(q.id,d)}
+  return d
 }
-function shutDoor(id){const d=doors.get(id);if(d){dispose(d.root);doors.delete(id)}}
+function shutDoor(id){const d=doors.get(id);if(d){d.end();doors.delete(id)}}
 function moveDoors(at,dt){
   if(at)leaf(at).want=1
   for(const [id,d] of doors){

@@ -48,7 +48,8 @@ test('getting in starts where the player stood and ends inside with the door shu
       opened=Math.max(opened,b.door)
       // Nobody passes through the bodywork before the door is open.
       if(Math.abs(b.x)<1.2)assert.ok(opened>.9)
-      assert.ok(b.x*side>0)
+      // B2449: then across to the wheel, behind the door.
+      if(t<.66)assert.ok(b.x*side>0);else assert.ok(Math.abs(b.x)<.7)
     }
   }
 })

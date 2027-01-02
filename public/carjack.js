@@ -3,7 +3,8 @@
 // where it stops, its doors open, the people in it (car-people-rules.js: the ones seen behind the glass) get out by them and then do what
 // people do. The record goes when the car becomes the player's (rides.js steal) or when it is broken off, and then everybody gets back in.
 import {T,group,box,dispose,figure,hinge} from './art.js'
-import {doorFor,carDoor} from './acts.js'
+import {doorFor,doorAt,soonOpen,seated} from './acts.js'
+import {sitOf} from './car-pieces-rules.js'
 import {cabPaint} from './bolt-rules.js'
 import {peopleOf,personOf,glassOf,codeOf,seatsOf,temper} from './car-people-rules.js'
 import * as R from './carjack-rules.js'
@@ -99,16 +100,19 @@ function scene(o,car=find(o.id)){
   const old=scenes.get(o.id);if(old)close_(old)
   const view=looks(car),d=doorFor(view),mood=R.moodAt(o),size=hulls[o.type].size,far=R.wayTo(R.toLocal(o,{x:o.from[0],z:o.from[1]}),d,o.side,size)
   const halt=R.halt(o.v),T=R.times(mood?.mood,Math.max(.25,halt.time,Math.min(1.6,R.lengthOf(far)/R.PACE)),mood?.over)
-  const s={o,car,d,view,T,mood,size,way:far,halt,tries:0,glass:null,from:{x:car.actor.position.x,z:car.actor.position.z},doors:new Map(),people:R.exits(o,d,T).map(q=>({...q,state:'in'}))}
+  const s={o,car,d,view,low:sitOf(d),T,mood,size,way:far,halt,tries:0,glass:null,from:{x:car.actor.position.x,z:car.actor.position.z},doors:new Map(),people:R.exits(o,d,T).map(q=>({...q,state:'in'}))}
   s.clear=Math.max(T.take,...s.people.map(q=>q.at+q.lasts))+.3
   if(rec)hold(car,true,!!o.out)
   else if(car.pursuit)stall(car)
   else{s.held=car.crash={jack:true,hard:false,at:o.at};car.speed=0}
-  scenes.set(o.id,s);waking();return s
+  soonOpen(car.actor,view);scenes.set(o.id,s);waking();return s
 }
+// The car as it stands now: in the traffic, then in the hands of who took it.
+const where=s=>{const by=G.actors.get(s.o.by===net.id?'me':s.o.by);return s.taken&&by?.glassOf?by:s.car.actor}
 const panel=(s,side,name,d)=>{
-  const k=name+side;let g=s.doors.get(k)
-  if(!g){const {position:q,rotation}=s.car.actor,root=group(town.root,q.x,q.y,q.z,rotation.y);g={root,leaf:carDoor(root,s.view,side,name==='front'?undefined:d)};s.doors.set(k,g)}
+  const k=name+side,on=where(s);let g=s.doors.get(k)
+  if(g&&g.on!==on){g.leaf.end();g=null;s.doors.delete(k)}
+  if(!g)s.doors.set(k,g={on,leaf:doorAt(on,s.view,side,name==='front'?null:d)})
   return g
 }
 function person(s,q){
@@ -123,15 +127,15 @@ function say(q,kind,t,k=0){
 }
 // The pose of somebody on the way out: sitting, then up, arms at whoever pulls them or at the door frame.
 function rising(q,s,at,t){
-  const f=q.fig,j=f.userData.joints,base=s.car.actor,w=R.toWorld({x:base.position.x,z:base.position.z,a:base.rotation.y},at),low=.58*at.sit,u=1-at.sit
+  const f=q.fig,j=f.userData.joints,base=where(s),w=R.toWorld({x:base.position.x,z:base.position.z,a:base.rotation.y},at),low=s.low*at.sit,u=1-at.sit
   f.position.set(w.x,base.position.y+at.y-low,w.z);f.rotation.y=base.rotation.y-q.side*Math.PI/2*u
   stepNpc(f,t)
-  if(at.sit>.01)for(let i=0;i<2;i++){j.legs[i].rotation.x=1.45*at.sit;j.shins[i].rotation.x=-1.3*at.sit;j.arms[i].rotation.set(.5,0,(i?1:-1)*.1);j.forearms[i].rotation.set(1.5,0,0)} // the hands by the chest: the door is close
+  if(at.sit>.01){seated(f,at.sit,q.seat==='driver'?1.15:.75);for(let i=0;i<2;i++)j.arms[i].rotation.z=(i?1:-1)*.1}
   j.body.rotation.x=-.42*Math.sin(Math.PI*Math.min(1,u*1.1))-(q.pulled?.12:0);hinge(j.body)
 }
 function glass(s){
   if(s.taken||!s.car.actor.parent)return
-  const n=glassOf(s.o,s.people.filter(q=>q.state==='in'));if(n!==s.glass){s.glass=n;seatPeople(s.car.actor,n)}
+  const n=glassOf(s.o,s.people.filter(q=>q.state==='in'&&!q.fig));if(n!==s.glass){s.glass=n;seatPeople(s.car.actor,n)}
 }
 function play(s){
   const {o,car,T}=s,t=age(s),clock=now()/1000,state=net.state,gone=!!state[rideKey(o.id)]
@@ -155,11 +159,15 @@ function play(s){
   for(const q of s.people){
     if(q.state==='free')continue
     const u=(v-q.at)/q.lasts
-    if(u<=0){if(q.fig){dispose(q.fig);q.fig=null;q.state='in'}
+    if(u<=0){
+      // B2449: through an open door one sees who still sits there.
+      if(s.open&&!q.fig)q.fig=person(s,q)
+      else if(!s.open&&q.fig){dispose(q.fig);q.fig=null}
+      q.state='in';if(q.fig)rising(q,s,R.exitAt(0,q.d,q.side,q.over,q.room),clock)
       if(q.pulled&&T.tug&&t>T.walk&&!q.told){q.told=true;if(distance(car.actor.position)<45){sound.thud(1);const text=said('holds',q.n);s.word=bubble(car.actor,text,2.4,s,false,false,true)}}
       continue}
     if(s.back!==undefined&&!q.fig)continue
-    if(!q.fig){q.fig=person(s,q);q.state='way';if(q.pulled)say(q,q.role==='officer'||q.role==='mupo'?'officer':q.mood,clock)}
+    if(q.state==='in'||!q.fig){q.fig??=person(s,q);q.state='way';if(q.pulled)say(q,q.role==='officer'||q.role==='mupo'?'officer':q.mood,clock)}
     // The ones who stand there wait till it is settled that the car is gone.
     if(u>=1&&s.back===undefined&&(s.taken||T.shove||q.role==='officer'||q.role==='mupo')){out(s,q,clock);continue}
     rising(q,s,R.exitAt(u,q.d,q.side,q.over,q.room),clock)
@@ -177,8 +185,9 @@ function doors(s,v,t){
     const u=R.smooth(v,q.at-.22,q.at+.06)*(1-R.smooth(v,q.at+q.lasts+.02,q.at+q.lasts+.3))
     put(q.side,q.door,q.d,u)
   }
-  for(const [k,g] of s.doors)if(!(want.get(k)?.u>.002)){dispose(g.root);s.doors.delete(k)}
-  for(const q of want.values())if(q.u>.002){const g=panel(s,q.side,q.name,q.d);g.leaf.swing(q.u);if(!s.taken)g.root.position.copy(s.car.actor.position)}
+  for(const [k,g] of s.doors)if(!(want.get(k)?.u>.002)){g.leaf.end();s.doors.delete(k)}
+  for(const q of want.values())if(q.u>.002)panel(s,q.side,q.name,q.d).leaf.swing(q.u)
+  s.open=[...want.values()].some(q=>q.u>.002)
 }
 // The car is the player's: here, or told by the state.
 function taken(s){
@@ -204,7 +213,7 @@ function finish(s){
   close_(s)
 }
 function close_(s){
-  for(const g of s.doors.values())dispose(g.root)
+  for(const g of s.doors.values())g.leaf.end()
   s.doors.clear();clearBubbles(s)
   for(const q of s.people)if(q.fig&&q.state!=='free'){dispose(q.fig);q.fig=null}
   if(s.held&&s.car.crash===s.held&&!s.taken){s.car.crash=null;if(s.car.nearest){const j=s.car.nearest();if(j>=0)s.car.joins=j;else s.car.entering=true}}
@@ -442,7 +451,7 @@ const arms=onFrame(472.5,()=>{
   for(const s of scenes.values()){
     const o=s.o.by===net.id?G.actors.get('me'):G.actors.get(s.o.by)
     // Whoever waits on the back seat till the player is in is still seen there, in the car that is the player's now.
-    if(s.taken&&o?.userData?.people)seatPeople(o,codeOf(o.userData.people%256,seatsOf([{seat:'driver'},...s.people.filter(q=>q.state==='in')])))
+    if(s.taken&&o?.userData?.people)seatPeople(o,codeOf(o.userData.people%256,seatsOf([{seat:'driver'},...s.people.filter(q=>q.state==='in'&&!q.fig)])))
     if(s.taken||s.back!==undefined)continue
     const j=o?.body?.userData.joints
     if(!j||o.act||playerOf(s.o.by===net.id?'me':s.o.by)?.ride)continue
