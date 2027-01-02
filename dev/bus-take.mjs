@@ -20,7 +20,7 @@ async function enter(first){
   page.on('crash',()=>errors.push('leht kukkus'));page.on('pageerror',e=>errors.push('leht: '+e.message));page.on('dialog',d=>d.dismiss());page.on('console',m=>{if(m.type()==='error'&&/threw/.test(m.text()))errors.push(m.text().slice(0,300))})
   await page.evaluate(async()=>{window.g=await import('./game.js');window.tr=await import('./transit.js');window.ru=await import('./bus-take-rules.js')});return page
 }
-const calm=async page=>{for(let i=0,n=0;i<160&&n<4;i++){n=await page.evaluate(()=>{const on=window.__cut?.active?.();if(on)window.__cut.stop('play');return !on&&!test.loading.shown&&debug.ready()})?n+1:0;await wait(200)}}
+const calm=async page=>{for(let i=0,n=0;i<400&&n<4;i++){n=await page.evaluate(()=>{const on=window.__cut?.active?.();if(on)window.__cut.stop('play');return !on&&!test.loading.shown&&debug.ready()})?n+1:0;await wait(200)}}
 const there=(page,x,z)=>page.evaluate(async([x,z])=>{debug.teleport(x,z);for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,100));if(i>20&&debug.ready())break}},[x,z])
 // A departure that comes to a stop near the middle of Tallinn in `from` to `to` seconds: {id, x, z, at}.
 const coming=(page,from,to)=>page.evaluate(([from,to,troll,mood])=>{
@@ -43,11 +43,11 @@ let c=null,q=null
 async function meet(both){
   for(const page of both)await page.evaluate(()=>new Promise(r=>{const f=()=>g.town.transit.clock&&g.town.transit.network.routes.length?r():setTimeout(f,300);f()}))
   for(let n=0;n<6&&!q;n++){
-    for(let i=0;i<60&&!c;i++){c=await coming(both[0],28,75);if(!c)await wait(2000)}
+    for(let i=0;i<60&&!c;i++){c=await coming(both[0],45,110);if(!c)await wait(2000)}
     if(!c)throw Error('no such bus')
     console.log('buss',c.ref,c.id,'peatuses',c.i,c.x.toFixed(0),c.z.toFixed(0))
     for(const page of both){await there(page,c.x+6,c.z+6);await calm(page)}
-    for(let i=0;i<400;i++){const v=await bus(both[0],c.id);if(v&&v.state==='wait'&&v.speed<.05&&v.wait>3){q=v;break}if(v&&v.state==='wait'&&v.wait<=3&&i>5)break;await wait(150)}
+    for(let i=0;i<800;i++){const v=await bus(both[0],c.id);if(v&&v.state==='wait'&&v.speed<.05&&v.wait>3){q=v;break}if(v&&v.state==='wait'&&v.wait<=3&&i>5)break;await wait(150)}
     if(!q){console.log('jäi maha');c=null}
   }
   if(!q)throw Error('no bus stood')
@@ -69,9 +69,10 @@ async function played(a,b,both,h){
   await place(a,2.35,-4.4,Math.PI/2);if(b)await place(b,6.5,2.5,Math.PI/2+.5)
   let label='';for(let i=0,n=0;i<30&&n<2;i++){label=await a.evaluate(()=>g.G.action?.label);n=/hoia/i.test(label||'')?n+1:0;await wait(70)}
   must(/hoia: võta/i.test(label||''),'nupp: '+label);await shot(a,'enne')
+  const finger=async(at,ms)=>{const s=await at.first().boundingBox(),cdp=await a.context().newCDPSession(a),t=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:s.x+s.width/2,y:s.y+s.height/2}]:[]});await t('touchStart',1);await wait(ms);await t('touchEnd')}
   // E at the door: a tap gets on, held it takes the bus.
   const e=async ms=>{
-    if(touch){const s=await a.locator('#pad .act').first().boundingBox(),cdp=await a.context().newCDPSession(a),t=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:s.x+s.width/2,y:s.y+s.height/2}]:[]});await t('touchStart',1);await wait(ms);await t('touchEnd')}
+    if(touch)await finger(a.locator('#pad .act'),ms)
     else if(pad){await h.set('X',1);await wait(ms);await h.set('X',0)}else{await a.keyboard.down('KeyE');await wait(ms);await a.keyboard.up('KeyE')}}
   if(o.tap){await e(90);await wait(900);const on=await a.evaluate(()=>g.G.passenger?.id);must(on===id,'vajutus viib peale, mitte rooli: '+on);await shot(a,'peal');return}
   await a.evaluate(()=>{window.heard=[];for(const t of ['keydown','keyup'])window.addEventListener(t,e=>heard.push(t+' '+e.code+' · '+(g.G.action?.label||'ei midagi')),true)})
@@ -87,12 +88,15 @@ async function played(a,b,both,h){
   for(const r of seen)for(const [i,l] of r.entries()){for(const [who,x,z] of l.people)if(Math.abs(x)<1.27&&Math.abs(z)<6)errors.push('leht '+i+': '+who+' on bussi sees '+x+' '+z);if(l.close<.3)errors.push('leht '+i+': kaks inimest koos '+l.close)}
   must(end[0].people.length>=Math.min(5,size),'väljas '+end.map(r=>r.people.length)+' inimest, sees oli '+size+' ja juht')
   if(b){const near=end[0].people.filter(u=>end[1].people.some(v=>Math.hypot(u[1]-v[1],u[2]-v[2])<2)).length;must(near>=end[0].people.length-2,'mõlemal lehel samas kohas '+near+' / '+end[0].people.length)}
+  // What it costs to draw: every mesh that shows, its people left out (docs/draws.md: 16 at most).
+  const draws=await a.evaluate(()=>{const o=g.G.actors.get('me'),list=[];const go=(q,name)=>{if(!q.visible||q.userData.joints)return;if(q.isMesh||q.isPoints||q.isLine)list.push(q.userData.kind||q.name||q.geometry.type);for(const c of q.children)go(c)};go(o);return list})
+  must(draws.length<=16,'joonistusi bussil: '+draws.length)
   // The doors by their own key, then off it goes, and it halts: who stayed gets out.
   const ends=async()=>a.evaluate(()=>!!g.p.doors)
-  if(pad)await h.wheel('Uksed');else if(touch)await a.evaluate(()=>test.busTake.doors(false));else await a.keyboard.press('KeyL')
+  if(pad)await h.wheel('Uksed');else if(touch){await a.locator('.util .rest').first().tap({timeout:8000});await wait(600);await shot(a,'veel');await a.getByText('Uksed kinni').last().tap({timeout:8000,force:true});await wait(300)}else await a.keyboard.press('KeyL')
   await wait(500);must(!await ends(),'uksed kinni');const p0=await a.evaluate(()=>({x:g.p.x,z:g.p.z}))
-  const drive=async ms=>{if(pad){await h.set('RT',1);await wait(ms);await h.set('RT',0)}else if(touch){await a.evaluate(()=>g.w.keys.add('KeyW'));await wait(ms);await a.evaluate(()=>g.w.keys.delete('KeyW'))}else{await a.keyboard.down('KeyW');await wait(ms);await a.keyboard.up('KeyW')}}
-  const stop=async ms=>{if(pad){await h.set('LT',1);for(let i=0;i<ms/100&&await a.evaluate(()=>g.p.speed>.3);i++)await wait(100);await h.set('LT',0)}else{await a.evaluate(()=>g.w.keys.add('Space'));await wait(ms);await a.evaluate(()=>g.w.keys.delete('Space'))}}
+  const drive=async ms=>{if(pad){await h.set('RT',1);await wait(ms);await h.set('RT',0)}else if(touch)await finger(a.locator('#pad button',{hasText:'Gaas'}),ms);else{await a.keyboard.down('KeyW');await wait(ms);await a.keyboard.up('KeyW')}}
+  const stop=async ms=>{if(pad){await h.set('LT',1);for(let i=0;i<ms/100&&await a.evaluate(()=>g.p.speed>.3);i++)await wait(100);await h.set('LT',0)}else if(touch){for(let i=0;i<ms/300&&await a.evaluate(()=>g.p.speed>.5);i++)await finger(a.locator('#pad button',{hasText:'Käsi'}),250)}else{await a.evaluate(()=>g.w.keys.add('Space'));await wait(ms);await a.evaluate(()=>g.w.keys.delete('Space'))}}
   await drive(6500);await shot(a,'soidab');if(b)await shot(b,'soidab-teine');await stop(4500);for(let i=0;i<25&&await a.evaluate(()=>!!test.busTake.stay);i++)await wait(300);await wait(1500)
   const far=await a.evaluate(b=>Math.hypot(g.p.x-b.x,g.p.z-b.z),p0),s=await a.evaluate(()=>({stay:test.busTake.stay,doors:!!g.p.doors,speed:g.p.speed,x:g.p.x,z:g.p.z,wear:g.p.wear}))
   console.log('sõitis',far.toFixed(0),'m',JSON.stringify(s));must(far>10,'sõidab');if(far>30)must(!s.stay,'viimane väljus järgmises peatuses');await shot(a,'peatub')
@@ -101,11 +105,11 @@ async function played(a,b,both,h){
 
 // ---- One held picture after another.
 async function filmed(a){
-  const fps=+o.fps,id=c.id,cams={side:[8.5,-7.5,2.6],front:[3.4,-12.5,2],high:[10,0,7],door:[4.6,-7.6,1.7],night:[8.5,-9,2.4]},cam=cams[o.cam],[sx,sz]=at(q,2.5,-3.9)
+  const fps=+o.fps,id=c.id,cams={side:[8.5,-7.5,2.6],front:[3.4,-12.5,2],high:[10,0,7],door:[5.3,-2.9,2],night:[8.5,-9,2.4]},cam=cams[o.cam],[sx,sz]=at(q,2.5,-3.9)
   await a.evaluate(([p,cam,mid])=>{g.p.x=p[0];g.p.z=p[1];g.p.a=p[2];if(!cam)return
     const y=g.floor(cam[0],cam[1])+cam[2],ty=g.floor(mid[0],mid[1])+1.1,yaw=Math.atan2(-(mid[0]-cam[0]),-(mid[1]-cam[1])),pitch=Math.atan2(y-ty,Math.hypot(mid[0]-cam[0],mid[1]-cam[1]))
     window.__aim=()=>{g.camera.position.set(cam[0],y,cam[1]);g.camera.rotation.set(-pitch,yaw,0,'YXZ')};g.onFrame(502.1,()=>__aim?.());g.onFrame(505.9,()=>__aim?.())},
-    [[sx,sz,q.a+Math.PI/2],cam&&[...at(q,cam[0],cam[1]),cam[2]],at(q,1.4,-2)])
+    [[sx,sz,q.a+Math.PI/2],cam&&[...at(q,cam[0],cam[1]),cam[2]],o.cam==='door'?at(q,.7,-4.85):at(q,1.4,-2)])
   await a.evaluate(id=>test.busTake.begin(id),id);await wait(350);await held(a)
   const still=o.stills?o.stills.split(',').map(Number):[];let k=0
   const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate',String(fps),'-c:v','mjpeg','-i','-','-c:v','libx264','-pix_fmt','yuv420p','-crf','23','-movflags','+faststart',o.film])

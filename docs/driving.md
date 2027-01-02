@@ -47,6 +47,7 @@ a car pushed by hand, the sleigh, and trailers of the player.
 A person on foot in the street beside its way is passed at walking-pace speed (`CAREFUL` in `spacing.js`).
 One that goes back to its lane at speed looks at where that takes it, not only straight ahead.
 A bus brakes, waits and hoots, then drives a little faster and stops shorter until it is on time again (`transit-halt.js`, `transit-late.js`).
+Who takes a bus (B2443, `public/bus-take.js`) holds it in the same way with `car:2`: it stays although it has waited to its cap. From then on it is a ride, 'Bus' or 'Troll' in `motion.js`, and its departure drives no more.
 
 No body goes into another. Who touches somebody already may go on only where it gets no deeper into him (`deeper()` in `drive-rules.js`), and whatever a driver's patience
 says, he goes no faster than lets him stop before whom his own body comes to on the line he steers for. Out of a knot he backs, takes another line, or goes over to where

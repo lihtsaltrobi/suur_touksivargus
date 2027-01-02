@@ -249,20 +249,21 @@ onFrame(472.6,()=>{
   }
 })
 onPrompt(28.5,()=>own?true:false)
-// Whoever does it sees it from the pavement, past the front corner: behind them the camera would stand in the bus.
+// Whoever does it sees it from the pavement, slanting in through the front door to the driver's seat: behind them the camera would stand in the bus.
 let cam=null
-const views=[[5.4,-9.2,2.1],[4.4,-10.4,2],[3.2,-11.2,2.2],[6.2,-4.6,2.4],[4.6,.4,2.3],[7,-7,2.4],[7.4,-2.5,2.6],[2.6,-12,2.3],[-.4,-12.5,2.4]]
-const sees=(s,c,mid)=>{for(let u=.12;u<=1;u+=.06){const x=mid.x+(c.x-mid.x)*u,z=mid.z+(c.z-mid.z)*u,y=mid.y+(c.y-mid.y)*u;if(G.walls.some(b=>b.h>y&&!(b.base>y)&&inside(b,x,z,.25))||G.props.some(b=>b.h>1.4&&Math.abs(b.x-x)<4&&Math.abs(b.z-z)<4&&inside(b,x,z,.5)))return false}return true}
+const views=[[5.3,-3.9,2],[5.9,-4.3,2.2],[4.5,-3.7,2],[5.3,-2.9,2],[5.4,-9.2,2.1],[4.4,-10.4,2],[3.2,-11.2,2.2],[6.2,-4.6,2.4],[4.6,.4,2.3],[7,-7,2.4],[7.4,-2.5,2.6],[2.6,-12,2.3],[-.4,-12.5,2.4]]
+const sees=(s,c,mid)=>{for(let u=.25;u<=1;u+=.06){const x=mid.x+(c.x-mid.x)*u,z=mid.z+(c.z-mid.z)*u,y=mid.y+(c.y-mid.y)*u;if(G.walls.some(b=>b.h>y&&!(b.base>y)&&inside(b,x,z,.25))||G.props.some(b=>b.h>1.4&&Math.abs(b.x-x)<4&&Math.abs(b.z-z)<4&&inside(b,x,z,.5)))return false}return true}
 onFrame(505.9,dt=>{
   if(!cam){
     const s=own?.scene;if(!s||s.back!==undefined||age(s)<s.T.open)return seldom
-    const m=toWorld(s.o,{x:1.5,z:B.DOORS[0]}),mid={x:m.x,y:s.y+1.15,z:m.z}
+    const m=toWorld(s.o,{x:.7,z:-4.85}),mid={x:m.x,y:s.y+1.4,z:m.z}
     cam={s,mid,k:0,at:views.map(([x,z,h])=>{const q=toWorld(s.o,{x,z});return {x:q.x,y:Math.max(s.y,ground(q.x,q.z,s.y))+h,z:q.z}}).find(c=>sees(s,c,mid))}
   }
   const {s,mid,at}=cam,on=s.back===undefined&&!s.lost&&age(s)<s.T.take+.7&&!w.game&&(own||p.ride)
   cam.k=Math.max(0,Math.min(1,cam.k+(on?dt:-dt)*1.9))
   if(!on&&!cam.k)return void(cam=null)
   if(!at||firstPerson()||G.bino)return
+  const me=G.actors.get('me');if(me&&cam.k>.25)me.visible=true // view.js hides the figure when the bus leaves its own camera no room
   // Between the player's own view and this one: the place and the point looked at go over together.
   const k=cam.k*cam.k*(3-2*cam.k),e=camera.rotation,c=camera.position,far=7,f=Math.cos(e.x),look={x:c.x-Math.sin(e.y)*f*far,y:c.y+Math.sin(e.x)*far,z:c.z-Math.cos(e.y)*f*far}
   for(const i of ['x','y','z']){c[i]+=(at[i]-c[i])*k;look[i]+=(mid[i]-look[i])*k}
