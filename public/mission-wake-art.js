@@ -12,7 +12,10 @@ import * as sound from './sound.js'
 import {G,p,net,outside,distance} from './game.js'
 const none={c:[],need:0,got:0,kand:0,riv:0,hit:{}},FAR=420
 // By night a boat is its lamps and its foam. The lamps: white astern and on the bow, red to port, green to starboard, and a light on him who steers; at: the boat's own frame.
-const LAMPS=[[0xfff2cf,0,1.5,3,2.6],[0xfff2cf,0,1.7,-3.2,1.8],[0xff5a4d,-1.2,1.35,-1.6,1.5],[0x58e08a,1.2,1.35,-1.6,1.5]],TRAIL={n:22,step:1.7,life:3600}
+const LAMPS=[[0xfff2cf,0,2.5,2.7,2.2],[0xfff2cf,0,1.7,-3.2,1.8],[0xff5a4d,-1.2,1.35,-1.6,1.5],[0x58e08a,1.2,1.35,-1.6,1.5]],TRAIL={n:22,step:1.7,life:3600}
+// His firm's name, painted on a board over the stern, to be read from before and behind, and along both sides.
+const boards=g=>{for(const [x,y,z,a,w,h] of [[0,1.72,2.72,0,2,.42],[0,1.72,2.68,Math.PI,2,.42],[1.3,.78,.3,Math.PI/2,2.3,.34],[-1.3,.78,.3,-Math.PI/2,2.3,.34]])sign(g,'KANDI ABI',x,y,z,w,h,'#e8762c','#fff9e9').rotation.y=a
+  for(const x of [-.9,.9]){const m=new T.Mesh(new T.BoxGeometry(.05,1.3,.03),new T.MeshLambertMaterial({color:0xd9dde0}));m.position.set(x,1.25,2.7);g.add(m)}}
 const lamps=g=>{for(const [c,x,y,z,k] of LAMPS){const h=halo(c);h.position.set(x,y,z);h.scale.setScalar(k);g.add(h)}}
 // The foam: soft patches flat on the water where it has been, that spread and fade.
 function trail(){
@@ -36,7 +39,7 @@ export const wakeArts={wake(o){
       if(y===null){y=seaLevel(d.home.x,d.home.z);if(y===null)return}
       const q=sample(0,now,dt)
       if(q){
-        boat??=(()=>{const c=rival(d.name,0,{person:def().folk[d.who]});boatModel(c.g,'kaater',0xe8762c);sign(c.g,'KANDI ABI',0,2.5,.6,2.2,.4,'#e8762c','#fff9e9',true);lamps(c.g);foam=trail();return c})()
+        boat??=(()=>{const c=rival(d.name,0,{person:def().folk[d.who]});boatModel(c.g,'kaater',0xe8762c);boards(c.g);lamps(c.g);foam=trail();return c})()
         const [a,b]=toSea(d,q.x,q.z),h=swellOf(d,a,b,now),g=boat.g;g.visible=distance(q)<FAR;g.position.set(q.x,y+.12+h*.9,q.z);g.rotation.set(q.st==='run'?.07:0,q.a,.05*Math.sin(time*2.1),'YXZ')
         const j=boat.actor.userData.joints;j.arms[0].rotation.set(1.1,0,-.2);j.arms[1].rotation.set(1.1,0,.2)
         foam.draw(q.x,q.z,q.a,now,(x,z)=>{const [u,w]=toSea(d,x,z);return y+.16+swellOf(d,u,w,now)});Object.assign(his,{x:q.x,y:g.position.y+2.6,z:q.z,foot:y-2,power:g.visible?22:0})

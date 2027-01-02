@@ -54,7 +54,7 @@ const look=async q=>{
   const on=l=>(l||[]).find(e=>!e.when||e.when(v.chose||{})),stands=on(s.stand)?.at,to=d.items?.[0]||d.spots?.[0]||d.to||d.at
   await q.page.evaluate(([a,b])=>{const c=test.mission.cast()[0]||a||b;if(c&&Math.hypot(c.x-g.p.x,c.z-g.p.z)>.4)g.p.a=Math.atan2(g.p.x-c.x,g.p.z-c.z)},[stands&&{x:stands.x,z:stands.z},to&&{x:to.x,z:to.z}]);await sleep(700)
 }
-const picture=async(name,...who)=>{if(o.look&&o.shots)for(const q of who)await look(q);if(o.shots)for(const q of who){await q.page.bringToFront();await sleep(300);await q.page.screenshot({path:`${o.shots}/${String(++shot).padStart(2,'0')}-${name}-${q.small?'telefon':'arvuti'}.jpg`,type:'jpeg',quality:90})}}
+const picture=async(name,...who)=>{if(o.look&&o.shots)for(const q of who)await look(q);if(o.shots)for(const q of who){await q.page.bringToFront();await sleep(300);await q.page.screenshot({path:`${o.shots}/${String(++shot).padStart(2,'0')}-${name}-${q.small?'telefon':'arvuti'}.jpg`,type:'jpeg',quality:90}).catch(e=>console.log('     no picture: '+String(e.message).split('\n')[0]))}}
 
 async function page(i){
   const name=names[i]+tag,small=!!o.phone&&!i,wrap={newPage:async a=>(await browser.newContext(small?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
@@ -156,7 +156,7 @@ async function page(i){
       const l=Math.hypot(q.x-b.x,q.z-b.z),e=Math.atan2(b.x-q.x,b.z-q.z)-b.a,turn=Math.atan2(Math.sin(e),Math.cos(e)),v=b.speed;return [Math.abs(turn)<.12?0:Math.sign(turn),l<=q.near+1?v>3?-1:0:Math.abs(turn)>1.6&&v>5||l<16&&v>5?-1:l>4?1:0]},{...t.to,near:t.near||4,chase:t.chase||null}):null
     if(rudder||me.rudder){
       const [x,y]=rudder||[0,0];me.rudder=!!rudder
-      if(pad)await page.evaluate(([x,y])=>{__pad.axes[0]=-x*.8;__pad.axes[1]=-y},[x,y])
+      if(pad)await page.evaluate(([x,y])=>{const b=(i,v)=>Object.assign(__pad.buttons[i],{pressed:v>0,touched:v>0,value:v});__pad.axes[0]=-x*.8;__pad.axes[1]=0;b(7,y>0?1:0);b(6,y<0?1:0)},[x,y])
       else if(cdp){if(x||y){if(!held.has(1)){held.set(1,{x:84,y:764,id:1});await send('touchStart')}held.set(1,{x:84-x*45,y:764-y*50,id:1});await send('touchMove')}else if(held.delete(1))await send(held.size?'touchMove':'touchEnd')}
       else{const has=await page.evaluate(()=>[...g.G.keys]);for(const [k,on] of [['KeyA',x>0],['KeyD',x<0],['KeyW',y>0],['KeyS',y<0]])if(on!==!!(me.oars??={})[k]||on&&!has.includes(k)){if(on&&me.oars[k])await page.keyboard.up(k);me.oars[k]=on;await page.keyboard[on?'down':'up'](k)}}
     }
@@ -166,10 +166,10 @@ async function page(i){
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
     else if(t.act.do==='blame'&&await page.evaluate(()=>!!test.question.open)){await sleep(950);if(pad)await pad.press('X',80,200);else if(real)await me.pick(0);else await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click());await sleep(400)} // B2394
     else if(pad&&(t.act.do==='choose'||t.act.do==='say')){
-      const n=t.act.do==='say'?t.act.i:place(t.act,s.view);if(!await page.evaluate(()=>!!test.question.open))return s
+      const n=t.act.do==='say'?t.act.i:place(t.act,s.view);if(!await page.evaluate(()=>!!test.question.open)){await sleep(500);if(!await page.evaluate(()=>!!test.question.open))await pad.press('X',80,500);return s} // the window shuts for who walks on; the button opens it again
       await sleep(950);for(let k=0;k<9&&![n,undefined].includes((await page.evaluate(()=>test.question.open))?.on);k++)await pad.press('down',60,80)
       await pad.press('X',80,200)
-    }else if(real&&(t.act.do==='choose'||t.act.do==='say')){if(await page.evaluate(()=>!!test.question.open)){await sleep(950);await me.pick(t.act.do==='say'?t.act.i:place(t.act,s.view));await sleep(400)}else if(t.act.do==='choose'){await sleep(500);if(!await page.evaluate(()=>!!test.question.open))await me.press()}
+    }else if(real&&(t.act.do==='choose'||t.act.do==='say')){if(await page.evaluate(()=>!!test.question.open)){await sleep(950);await me.pick(t.act.do==='say'?t.act.i:place(t.act,s.view));await sleep(400)}else{await sleep(500);if(!await page.evaluate(()=>!!test.question.open))await me.press()}
     }else if(t.act.do==='choose')await page.evaluate(n=>document.querySelectorAll('#askMenu:not([hidden]) li button')[n]?.click(),place(t.act,s.view))
     else if(t.act.do==='say')await page.evaluate(i=>{const l=document.querySelectorAll('#askMenu:not([hidden]) li button');l[i]?.click()},t.act.i)
     else{if(t.act.do==='hay')await page.evaluate(([x,z])=>{g.p.a=Math.atan2(g.p.x-x,g.p.z-z)},[t.act.i,t.act.k]);await me.press()} // B2394: thrown the way one looks
