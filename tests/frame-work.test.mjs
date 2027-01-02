@@ -47,6 +47,7 @@ test('a pool with a record of its own is laid as one without, moving, standing a
   const town={ground:50,height:(x,z)=>Math.sin(x*.4)*.3+Math.cos(z*.3)*.2+bump},real=performance.now
   share({town,p:{room:'city'}})
   const mesh=()=>({userData:{lies:Array.from({length:GRID+1},()=>({array:new Float32Array(8)}))}}),one=mesh(),two=mesh(),keep=keeper()
+  let far=0
   const turn=new T.Quaternion(),m=new T.Matrix4(),read=q=>q.userData.lies.map(a=>[...a.array])
   performance.now=()=>clock
   try{
@@ -57,9 +58,10 @@ test('a pool with a record of its own is laid as one without, moving, standing a
       keep.fixed=f>210
       if(f===300){bump=.25;town.ground++;clock+=6000}
       lie(one,1,m,.13);lie(two,1,m,.13,undefined,keep)
-      if(f<300||f>300+RELAY)assert.deepEqual(read(two),read(one),'frame '+f)
+      // (A moving one reads the ground between its points, so that its light does not jump from metre to metre: B2410.)
+      if(f<300||f>300+RELAY){const a=read(two).flat(),b=read(one).flat();a.forEach((v,i)=>{far=Math.max(far,Math.abs(v-b[i]))})}
     }
-    assert.ok(Math.abs(two.userData.lies[0].array[4]-.13)>.01)
+    assert.ok(Math.abs(two.userData.lies[0].array[4]-.13)>.01);assert.ok(far<.15,'apart '+far)
   }finally{performance.now=real}
 })
 

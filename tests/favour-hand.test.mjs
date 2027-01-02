@@ -96,5 +96,5 @@ test('B2138: a step that is asked for by itself is asked for again too',async()=
 test('B2138: the open phone and the controller hand the key on',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.ok(read('phone.js').includes("e.code==='KeyE'&&!e.repeat&&api.handy?.(true)"))
-  const pad=read('gamepad.js'),i=pad.indexOf('phoneApp.handy?.(false)');assert.ok(i>0&&i<pad.indexOf('menu(g,dt,walks)\n'))
+  const pad=read('gamepad.js'),i=pad.indexOf('phoneApp.handy?.(false)');assert.ok(i>0&&i<pad.indexOf('}else menu(g,dt,walks)'))
 })

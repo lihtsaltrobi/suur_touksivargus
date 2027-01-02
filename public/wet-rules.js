@@ -95,10 +95,11 @@ export const pool=(wet,deep=0,w=wet*(1-.9*deep))=>({boost:1-POOL.dim*clamp(wet),
 // LAG (some 4 cm at the end of the pool, where it gives no light any more): a pool lies as it did a moment ago. Once it stands still it is the very strength.
 export const LAG=1/128
 export function drawnOut(){
-  let held=-1,last=NaN,out=pool(0)
+  let held=-1,damp=-1,last=NaN,past=NaN,out=pool(0)
   return (wet,deep=0)=>{
-    const w=clamp(wet*(1-.9*deep)),still=w===last;last=w
-    if(w!==held&&(still||Math.abs(w-held)>LAG)){held=w;out=pool(w)}
+    const w=clamp(wet*(1-.9*deep)),q=clamp(wet),still=w===last&&q===past;last=w;past=q
+    // (How dim it is goes by the wet alone, how long by the night too: B2447. From w alone a wet road in the deep night had its pools at full strength.)
+    if((w!==held||q!==damp)&&(still||Math.abs(w-held)>LAG||Math.abs(q-damp)>LAG)){held=w;damp=q;out=pool(wet,deep)}
     return out
   }
 }

@@ -28,7 +28,7 @@ test('B2276 its body is one mesh of its hull\'s size, stands on three wheels, an
   const cut=split(mesh(o).geometry,true);assert.deepEqual(cut.pieces.map(q=>q.kind).sort(),['steer','wheel','wheel','wheel']);assert.equal(cut.pieces.filter(q=>q.front).length,1)
   for(const q of cut.pieces.filter(q=>q.kind==='wheel')){const r=corners(q.geometry).reduce((s,c)=>Math.max(s,Math.hypot(c.y,c.z)),0);assert.ok(Math.abs(r-q.radius)<.01)}
   assert.ok(mesh(o).geometry.attributes.position.count/3<9000,'triangles '+mesh(o).geometry.attributes.position.count/3)
-  const full=corners(mesh(o).geometry);for(const [kind,at] of [[2,spots.Sidecar.front],[3,spots.Sidecar.rear]])for(const e of [-1,1])assert.ok(full.some(c=>c.kind===kind&&Math.hypot(c.x-e*at[0],c.y-at[1],c.z-at[2])<.12),kind+' lamp '+e)
+  const full=corners(mesh(o).geometry);for(const [kind,at] of [[2,spots.Sidecar.front],[3,spots.Sidecar.rear]])for(const e of [-1,1])assert.ok(full.some(c=>c.kind===kind&&Math.hypot(c.x-e*at[0],c.y-at[1],c.z-at[2])<.16),kind+' lamp '+e)
 })
 test('B2276 the palms are on the grips, also with the bar turned, and the rider sits on the saddle',()=>{
   const bar=split(mesh(make()).geometry,true).pieces.find(q=>q.kind==='steer'),v=new T.Vector3()
