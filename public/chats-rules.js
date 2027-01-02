@@ -4,6 +4,7 @@
 import {headingOf} from './facing.js'
 import {random} from './tourists-rules.js'
 import {look} from './road-surface.js'
+import {late,finish} from './build-steps.js'
 import {visitor} from './valka-rules.js'
 import {pairShare,finn,path,onBeach} from './parnu-rules.js'
 import {spot as busyAt,peak,density} from './throng-rules.js'
@@ -23,9 +24,11 @@ export const hash=(x,z)=>{let h=Math.imul(x|0,0x27d4eb2d)^Math.imul(z|0,0x165667
 // B1594: season (season.js now.season): in Pärnu more pairs in summer and fewer in winter, many of them Finnish, and
 // pairs beside the footways along the beach too (parnu-rules.js).
 // walking: walker-ways-rules.js walkerWays(t); no pair on a carriageway, a median or beside a fast road (B1778).
-export function spots(t,edges,season,walking=null){
+export const spots=(t,edges,season,walking=null)=>finish(spotSteps(t,edges,season,walking))
+export function* spotSteps(t,edges,season,walking=null){
   const out=[]
   for(const w of t.ways||[]){
+    if(late())yield
     if(!w.line||w.line.length<2||w.bridge||w.tunnel)continue
     const street=w.width>=6&&look(w).paved,beach=!street&&!!season&&path(w)&&w.line.some(([x,z])=>onBeach(x,z))
     if(!street&&!beach)continue

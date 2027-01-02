@@ -14,7 +14,7 @@ import {sharer} from './picture-share.js'
 import {loiters,housesOf,rate,every,kindOf,names,calls,answers,outcome,step,parting,parted,shout} from './shady-rules.js'
 import {nearest,along,pace} from './canvass-rules.js'
 import {labelsAt} from './areas.js'
-import {walkerWays} from './walker-ways-rules.js' // B1778
+import {walkerWaysOf} from './walker-ways-rules.js' // B1778
 import {damage} from './wounds.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -32,11 +32,14 @@ const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!G.pushing
 const labels=(x,z)=>{const t=town.current(x,z);return t?.areas?labelsAt(t.areas,x,z):['','','','']}
 const wait=()=>(rate(labels(p.x,p.z),p.x)||every.town)*1000
 // A pavement spot in this square on a street at least 4 m wide, or null.
-function spot(seed,q,tile){
+// B2423: in steps: the walkers' ways are worked out anew when a tile beside comes, which held up one picture for 126 ms on an Xbox.
+function* spot(seed,q,tile){
+  const walking=yield* walkerWaysOf(tile),houses=housesOf(tile)
   for(let i=0;i<4;i++){
     const x=q.x+(dice(seed,20+i)-.5)*130,z=q.z+(dice(seed,30+i)-.5)*130
     let best=null
     for(const way of tile.ways){
+      if(late())yield
       if(way.width<4||way.line.length<2)continue
       const n=nearest(way.line,x,z)
       if(n.d<30&&(!best||n.d<best.n.d))best={way,n}
@@ -46,7 +49,7 @@ function spot(seed,q,tile){
     const o=along(best.way.line,best.n.s)
     for(const side of seed%2?[1,-1]:[-1,1]){
       const k=(best.way.width/2+1.4)*side,at={x:o.x+Math.cos(o.a)*k,z:o.z-Math.sin(o.a)*k,a:o.a}
-      if(Math.abs(at.x-q.x)<76&&Math.abs(at.z-q.z)<76&&loiters(best.way,housesOf(tile),at.x,at.z)&&walkerWays(tile).free(best.way,at.x,at.z))return at
+      if(Math.abs(at.x-q.x)<76&&Math.abs(at.z-q.z)<76&&loiters(best.way,houses,at.x,at.z)&&walking.free(best.way,at.x,at.z))return at
     }
   }
   return null
@@ -55,7 +58,7 @@ function spot(seed,q,tile){
 function* cast1(k){
   const seed=seedOf(k),{cx,cz}=parse(k),q=middle('s',cx,cz),tile=tileAt(q.x,q.z)
   if(!tile)return
-  const often=rate(labels(q.x,q.z),q.x),at=often&&present(seed,often===every.hot?HOT:TOWN)&&spot(seed,q,tile)
+  const often=rate(labels(q.x,q.z),q.x),at=often&&present(seed,often===every.hot?HOT:TOWN)&&(yield* spot(seed,q,tile))
   if(!at)return null
   if(late())yield
   return yield* build(k,seed,at)

@@ -9,6 +9,7 @@
 import {apart} from './turn-rules.js'
 import {T,group,walkerSteps,dispose} from './art.js'
 import {begin as stepped} from './build-steps.js'
+import {sharer,work} from './picture-share.js'
 import {stand} from './bystanders.js' // B1528
 import {wardrobe} from './crowd.js'
 import {poseNpc,stepNpc} from './npc-motion.js'
@@ -18,7 +19,7 @@ import * as sound from './sound.js'
 import {shade,tone} from './cabin-rules.js'
 import {voice,say} from './babble.js'
 import {phrase,random,pan,behind} from './tourists-rules.js'
-import {spots,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries,out as outNow,meeting,parting} from './chats-rules.js'
+import {spotSteps,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries,out as outNow,meeting,parting} from './chats-rules.js'
 import {at as hour} from './throng.js' // B1475
 import {say as words,line} from './valka-rules.js'
 import {heard as through} from './hush.js'
@@ -45,7 +46,7 @@ import {live as weather,chatStays,offView} from './weather-npc-rules.js' // B119
 import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {feel,express,say as mouth,hush as shut} from './face-art.js' // B1293
 import {onFrame,testApi,p,w,G,net,town,outside,floor,camera} from './game.js'
-import {walkerWays} from './walker-ways-rules.js'
+import {walkerWaysOf} from './walker-ways-rules.js'
 import {pose as habitPose} from './walker-habits-rules.js' // B1178: the one left behind looks at the phone
 
 const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3(),lettered=22
@@ -53,13 +54,21 @@ let bus=null
 const key=s=>s.seed+':'+s.x.toFixed(1)
 // B1198: pairs the rain sent home; they come back only where the camera does not look.
 const rained=new Set()
+let seeking=null
+const seekTurn=sharer(1)
+function* seek(t){
+  const f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:null}
+  f.list=yield* spotSteps(t,edges,today.season,yield* walkerWaysOf(t));found.set(t,f)
+}
 // The spots of the tiles about the player, found again whenever a tile's streets change (they arrive after the tile).
 function around(){
   const out=[]
   for(const t of town.tiles?.values?.()||[]){
     if(!t.ways?.length||Math.abs(t.x-p.x)>300||Math.abs(t.z-p.z)>300)continue
     let f=found.get(t)
-    if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins)found.set(t,f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:spots(t,edges,today.season,walkerWays(t))});if(!f.list.ranked){f.list.ranked=true;ranks(f.list).forEach((r,i)=>{f.list[i].rank=r})}
+    // B2423: in steps, a tile at a time; until then those of its streets as they were.
+    if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins){seeking??=seek(t);if(!f)continue}
+    if(!f.list.ranked){f.list.ranked=true;ranks(f.list).forEach((r,i)=>{f.list[i].rank=r})}
     for(const s of f.list){
       const d=Math.hypot(s.x-p.x,s.z-p.z)
       if(d>=near||!outNow(s,hour))continue
@@ -386,6 +395,7 @@ onFrame(343,()=>{
   const t=now(),city=p.room==='city',ms=performance.now()
   if(making)stepped()
   if(city&&making?.next().done)making=null
+  if(city&&seeking&&work(seekTurn,seeking,1).done){seeking=null;lookAt=0}
   if(city&&ms>=lookAt){
     lookAt=ms+200;watch(ms/1000)
     const want=around(),keep=new Set(want.map(key))
