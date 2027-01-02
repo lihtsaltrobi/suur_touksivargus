@@ -37,7 +37,9 @@ const body=who=>{for(const c of stood)if(c.who===who&&(c.part===undefined||c.par
 setWhose(body) // B2014
 let last=0,talking='',words='',over=false // over: the bubble hangs there
 // Tried for as long as the line lasts: the speaker may not stand there yet, or one comes nearer.
+// Not on an upright screen: there the line with its name stands right where the bubble would, one over the other (B2394).
 function head(q,t){
+  if(innerHeight>innerWidth)return
   const o=body(talking)
   if(o?.visible&&p.room==='city'&&distance(o.position)<40)over=bubble(o,words,(q.to-t)/1000,o)
 }
